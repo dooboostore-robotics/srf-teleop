@@ -1,12 +1,15 @@
 // 웹 텔레옵 (www/plugins/teleop.js) 의 키 → 명령: node test_teleop_keys.mjs <srf-viz>/www/plugins/util.js
 import assert from 'node:assert/strict';
-import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
-// 브라우저처럼 두 파일이 한 폴더에 있다
-const folder = mkdtempSync(join(tmpdir(), 'teleop-'));
-writeFileSync(join(folder, 'package.json'), '{"type":"module"}');
+// 브라우저처럼 www/plugins 에 같이 있다 (util.js 가 www/url_state.js 를 부른다)
+const www = mkdtempSync(join(tmpdir(), 'teleop-'));
+const folder = join(www, 'plugins');
+mkdirSync(folder);
+copyFileSync(join(dirname(process.argv[2]), '..', 'url_state.js'), join(www, 'url_state.js'));
+writeFileSync(join(www, 'package.json'), '{"type":"module"}');
 copyFileSync(process.argv[2], join(folder, 'util.js'));
 for (const name of ['teleop.js', 'teleop_drone.js']) copyFileSync(new URL(`../web/www/plugins/${name}`, import.meta.url), join(folder, name));
 
@@ -91,5 +94,5 @@ await wait(80);
 assert.equal(take().at(-1).linear, 1.0);
 key('keyup', 'w');
 assert.equal(panels[1].children[0].children[1].children[0].value, '1');
-rmSync(folder, { recursive: true });
+rmSync(www, { recursive: true });
 process.exit();  // 패널의 1 초 타이머가 node 를 붙든다
