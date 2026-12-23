@@ -1,0 +1,95 @@
+// 웹 텔레옵 (www/plugins/teleop.js) 의 키 → 명령: node test_teleop_keys.mjs <srf-viz>/www/plugins/util.js
+import assert from 'node:assert/strict';
+import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+// 브라우저처럼 두 파일이 한 폴더에 있다
+const folder = mkdtempSync(join(tmpdir(), 'teleop-'));
+writeFileSync(join(folder, 'package.json'), '{"type":"module"}');
+copyFileSync(process.argv[2], join(folder, 'util.js'));
+for (const name of ['teleop.js', 'teleop_drone.js']) copyFileSync(new URL(`../web/www/plugins/${name}`, import.meta.url), join(folder, name));
+
+class Element extends EventTarget {
+  style = {};
+  children = [];
+  append(...nodes) { this.children.push(...nodes); }
+  replaceChildren(...nodes) { this.children = nodes; }
+  remove() {}
+}
+globalThis.HTMLInputElement = class extends Element {};
+globalThis.HTMLSelectElement = class extends Element {};
+globalThis.HTMLTextAreaElement = class extends Element {};
+globalThis.window = new EventTarget();
+globalThis.document = Object.assign(new EventTarget(), { hidden: false, createElement: (tag) => (tag === 'input' ? new HTMLInputElement() : new Element()) });
+
+const sent = [];
+const hints = [];
+const panels = [];
+const host = {
+  addPanel() { panels.push(new Element()); return panels.at(-1); },
+  addHint: (text) => hints.push(text),
+  toast() {},
+  robots: () => [],
+  sendTwist: (topic, linear, angular, lateral = 0, vertical = 0) => sent.push({ topic, linear, angular, lateral, vertical }),
+};
+const key = (type, name, target = window) => {
+  const event = new Event(type, { cancelable: true });
+  Object.defineProperty(event, 'target', { value: target });
+  window.dispatchEvent(Object.assign(event, { key: name }));
+};
+const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+const take = () => sent.splice(0);
+const still = { topic: 'cmd_vel_teleop', linear: 0, angular: 0, lateral: 0, vertical: 0 };
+
+(await import(join(folder, 'teleop.js'))).init(host);
+assert.deepEqual(hints, ['WASD teleop']);
+
+// 누르는 동안 되풀이해 보내고, 놓으면 0 을 한 번 보내고 조용하다
+key('keydown', 'w');
+await wait(180);
+let got = take();
+assert.ok(got.length >= 2 && got.every((t) => t.topic === 'cmd_vel_teleop' && t.linear === 0.18 && t.angular === 0), JSON.stringify(got));
+key('keyup', 'w');
+assert.deepEqual(take(), [still]);
+await wait(120);
+assert.deepEqual(take(), []);
+
+// 누른 채 창이 포커스를 잃거나 탭이 가려지면 선다
+for (const leave of [() => window.dispatchEvent(new Event('blur')), () => { document.hidden = true; document.dispatchEvent(new Event('visibilitychange')); document.hidden = false; }]) {
+  key('keydown', 'd');
+  await wait(80);
+  assert.equal(take().at(-1).angular, -0.8);
+  leave();
+  assert.deepEqual(take(), [still]);
+  await wait(120);
+  assert.deepEqual(take(), []);
+}
+
+// 글을 쓰는 중에는 몰지 않는다
+key('keydown', 'w', new HTMLInputElement());
+await wait(80);
+assert.deepEqual(take(), []);
+
+// 드론: 옆 · 위아래. 드론 패널을 함께 넣어도 키는 한 번만 묶인다 (두 배로 보내지 않는다)
+(await import(join(folder, 'teleop_drone.js'))).init(host);
+assert.deepEqual(hints, ['WASD teleop']);
+key('keydown', 'u');
+key('keydown', 'k');
+await wait(280);
+got = take();
+assert.ok(got.length >= 2 && got.length <= 6, `${got.length} 번`);
+assert.deepEqual(got.at(-1), { ...still, lateral: 0.18, vertical: -0.18 });
+key('keyup', 'u');
+key('keyup', 'k');
+take();
+
+// Q: 빠르게 — 패널의 슬라이더도 따라온다. 드론의 한계는 1.0 m/s
+for (let i = 0; i < 20; ++i) key('keydown', 'q');
+key('keydown', 'w');
+await wait(80);
+assert.equal(take().at(-1).linear, 1.0);
+key('keyup', 'w');
+assert.equal(panels[1].children[0].children[1].children[0].value, '1');
+rmSync(folder, { recursive: true });
+process.exit();  // 패널의 1 초 타이머가 node 를 붙든다
