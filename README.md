@@ -2,6 +2,40 @@ English · [한국어](README_KO.md)
 
 # srf-teleop — driving a robot by hand (teleoperation)
 
+**Drive it yourself.** With the keyboard and buttons of a viewer, or by moving a second robot with your hands. [See it on the site](https://dooboostore-robotics.github.io/package/srf-teleop).
+
+![Panel with speed sliders, arrow buttons and STOP](docs/images/front/hero.jpg)
+
+*The driving panel of the web viewer.*
+
+| In every viewer | Leader and follower | Careful by design |
+|---|---|---|
+| Browser, desktop window and terminal have the same controls. Let go, and the robot stops. | Move one robot by hand, and a second one does the same, arm and wheels. | The arm lines up slowly first. If the leader falls silent, the follower stops. |
+
+## Try it: without robots
+
+The tests play a leader and check what the arm of the follower does, also when the leader falls silent:
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j 4
+SRF_TEST_FILTER=arm_ ./build/srf_teleop_tests
+```
+
+```text
+running 12 tests
+[ OK ] arm_aligns_slowly_before_following
+[ OK ] arm_keeps_aligning_while_the_follower_is_not_there
+[ OK ] arm_respects_joint_and_speed_limits
+[ OK ] arm_holds_when_the_leader_goes_silent_and_realigns
+[ OK ] stale_leader_board_stops_arm_and_base
+[ OK ] starts_off_and_arm_and_base_are_separate
+all tests passed (6 ran)
+```
+
+The robots in the test are made up; two real ones have not been tried yet. Build it as in [Build](#build).
+
+## What is inside
+
 > **Summary**: Two ways for a person to drive a robot: the **keyboard and buttons** of a viewer (plugins for [srf-viz](https://github.com/dooboostore-robotics/srf-viz): web, Qt, terminal), and **another robot** moved by hand (`leader_follower`). It uses topics and services only and depends on no hardware driver.
 
 Part of the [srf family](https://github.com/dooboostore-robotics/srf#the-srf-family): static libraries on top of [srf-engine](https://github.com/dooboostore-robotics/srf-engine).
@@ -10,6 +44,19 @@ Part of the [srf family](https://github.com/dooboostore-robotics/srf#the-srf-fam
 |---|---|
 | `srf_teleop::srf_teleop` | `LeaderFollowerNode` (`srf_teleop/nodes/leader_follower_node.hpp`) — [docs/leader_follower.md](docs/leader_follower.md) |
 | `srf_teleop::viz_web` · `viz_qt` · `viz_tui` | Viewer plugins — [below](#viewer-plugins) |
+
+## Flow
+
+```mermaid
+flowchart LR
+    V["viewer plugin<br/>keyboard · buttons"] -->|cmd_vel_teleop| M["twist_mux<br/>(srf-mux)"]
+    L["leader robot<br/>moved by hand"] -->|"joint_states<br/>torque_state"| N["leader_follower<br/>on the follower"]
+    N -->|cmd_vel_leader| M
+    N -->|arm_joint_command| A["arm controller"]
+    M --> W["wheels of<br/>the driven robot"]
+```
+
+Parts, threads, what happens when the link breaks, and the states of the arm: [architecture](docs/architecture.md).
 
 ## Build
 
@@ -35,6 +82,8 @@ target_link_libraries(my_viewer PRIVATE srf_viz::web srf_teleop::viz_web)
 
 ## Viewer plugins
 
+![Teleop panel of the web viewer: speed sliders, direction buttons, STOP and stop all](docs/images/teleop.png)
+
 | Viewer | Register |
 |---|---|
 | Web | `srf_teleop::viz::register_web_plugins(registry, {"teleop"})` (`srf_teleop_web_plugins.hpp`) |
@@ -47,8 +96,16 @@ All of them publish `cmd_vel_teleop` (`geometry_msgs/Twist`, `QOS_CMD_VEL`: a co
 |---|---|---|
 | Forward / back · turn | `W/S` · `A/D` or arrows | `w/x` · `a/d` or arrows; wheels also `q/e/z/c` diagonals |
 | Sideways · up / down (drone) | `U/O` · `I/K` | `u/o` · `i/k` (`teleop_drone`) |
-| Speed | `Q` / `Z` | `=` / `-` |
-| Stop | let go | `s` · Space · `Esc` |
+| Speed | `Q` / `Z` (× 1.25) | `=` or `+` / `-` or `_` |
+| Stop | let go | `s` · Space; `Esc` stops and closes the window |
+| Choose the targets | viewer header | `t` (stops first) |
+
+| Speed | Web | Qt | Terminal |
+|---|---|---|---|
+| At first | 0.18 m/s | 0.26 m/s | 0.15 m/s, drone 0.3 |
+| At most | 0.30 m/s, drone 1.0 | 0.39 m/s | 0.26 m/s, drone 1.0 |
+
+The `S` key on the web and the back button (web, Qt) drive at 0.65 × the speed. With two or more robots linked, the web and Qt panels also show a button that stops **all** of them, not only the targets (`전체 정지`).
 
 `teleop_drone`: on the web the same panel with the speed limit raised to 1.0 m/s, in the terminal the `DroneProfile`. The Qt `teleop` drives drones too.
 

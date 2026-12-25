@@ -38,11 +38,12 @@ ctest --test-dir build --output-on-failure
 ```
 
 The tests are `srf_teleop_tests`: the safety rules of leader_follower. With `-DSRF_VIZ_DIR=../srf-viz` also the viewer plugins:
-`srf_teleop_viz_tests` (terminal), `srf_teleop_viz_qt_tests` (Qt, no window) and `srf_teleop_keys_js` (web, needs node). They need no robot.
+`srf_teleop_viz_tests` (shared model and terminal), `srf_teleop_viz_qt_tests` (Qt, no window) and `srf_teleop_keys_js` (web, needs node). They need no robot.
 
 Tests use srf-engine's small test framework (`tests/test_framework.hpp` in srf-engine): write a test with
 `SRF_TEST(name) { ... }` and check with `CHECK(...)`, `CHECK_EQ(...)`, `CHECK_NEAR(...)` and friends. Tests are
-registered with CTest, so `ctest --test-dir build` runs them all.
+registered with CTest, so `ctest --test-dir build` runs them all. The viewer plugin tests use srf-viz's `tests/support/check.hpp` instead
+(`TEST(name) { ... }`, `CHECK(...)`).
 
 ## Trying a change on a robot
 
