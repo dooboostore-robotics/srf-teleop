@@ -1,16 +1,18 @@
-// 웹 텔레옵 (www/plugins/teleop.js) 의 키 → 명령: node test_teleop_keys.mjs <srf-viz>/www/plugins/util.js
+// 웹 텔레옵 (www/plugins/teleop.js) 의 키 → 명령: node test_teleop_keys.mjs <srf-viz>/artifacts/web/dist/plugins/util.js
 import assert from 'node:assert/strict';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-// 브라우저처럼 www/plugins 에 같이 있다 (util.js 가 www/url_state.js 를 부른다)
+// 브라우저처럼 www/plugins 에 같이 있다 (서로 '/url_state.js' 처럼 부른다: node 에는 사이트 뿌리가 없어 이 폴더의 주소로 바꾼다)
 const www = mkdtempSync(join(tmpdir(), 'teleop-'));
 const folder = join(www, 'plugins');
 mkdirSync(folder);
-for (const name of ['url_state.js', 'i18n.js']) copyFileSync(join(dirname(process.argv[2]), '..', name), join(www, name));
+const put = (from, to) => writeFileSync(to, readFileSync(from, 'utf8').replaceAll('from"/', `from"${pathToFileURL(www)}/`));
+for (const name of ['url_state.js', 'i18n.js']) put(join(dirname(process.argv[2]), '..', name), join(www, name));
 writeFileSync(join(www, 'package.json'), '{"type":"module"}');
-copyFileSync(process.argv[2], join(folder, 'util.js'));
+put(process.argv[2], join(folder, 'util.js'));
 for (const name of ['teleop.js', 'teleop_drone.js']) copyFileSync(new URL(`../web/www/plugins/${name}`, import.meta.url), join(folder, name));
 
 class Element extends EventTarget {
@@ -33,7 +35,7 @@ const host = {
   addPanel() { panels.push(new Element()); return panels.at(-1); },
   addHint: (text) => hints.push(text),
   toast() {},
-  robots: () => [],
+  apps: () => [],
   sendTwist: (topic, linear, angular, lateral = 0, vertical = 0) => sent.push({ topic, linear, angular, lateral, vertical }),
 };
 const key = (type, name, target = window) => {

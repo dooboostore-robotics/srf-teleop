@@ -58,6 +58,6 @@ if(SRF_TELEOP_BUILD_TESTS AND TARGET srf_viz::core)
   endif()
   find_program(NODE_EXECUTABLE node)  # 웹 텔레옵의 키 (teleop.js). node 가 없으면 건너뛴다
   if(NODE_EXECUTABLE AND NOT TEST srf_teleop_keys_js)
-    add_test(NAME srf_teleop_keys_js COMMAND ${NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_teleop_keys.mjs ${_srf_teleop_viz_dir}/www/plugins/util.js)
+    add_test(NAME srf_teleop_keys_js COMMAND ${NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_teleop_keys.mjs ${_srf_teleop_viz_dir}/artifacts/web/dist/plugins/util.js)
   endif()
 endif()

@@ -193,11 +193,11 @@ export function buildTeleop(host, title, drone) {
 
   // 전체 정지: 대상과 상관없이 붙은 모든 로봇을 세운다 (로봇 여럿일 때만 보인다)
   const allStop = button(buttonRow(body), tr('Stop all (every connected robot)'), () => {
-    host.sendTwist('cmd_vel_teleop', 0, 0, 0, 0, (host.robots?.() ?? []).map((robot) => robot.origin));
+    host.sendTwist('cmd_vel_teleop', 0, 0, 0, 0, (host.apps?.() ?? []).map((app) => app.origin));
   }, 'danger');
-  const syncAllStop = () => { allStop.hidden = (host.robots?.() ?? []).length < 2; };
+  const syncAllStop = () => { allStop.hidden = (host.apps?.() ?? []).length < 2; };
   // 대상이 바뀌면 몰던 것을 먼저 세운다 (빠진 로봇은 host 가 세운다)
-  window.addEventListener('robot-targets', () => { release(); syncAllStop(); });
+  window.addEventListener('app-targets', () => { release(); syncAllStop(); });
   setInterval(syncAllStop, 1000);
   syncAllStop();
 
