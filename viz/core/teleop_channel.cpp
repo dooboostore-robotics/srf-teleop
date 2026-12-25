@@ -4,6 +4,7 @@
 #include <utility>
 
 #include "srf_engine/msgs.hpp"
+#include "srf_viz/core/i18n.hpp"
 #include "srf_viz/core/bus.hpp"
 #include "srf_viz/core/robots.hpp"
 
@@ -18,7 +19,7 @@ void TeleopChannel::refresh() {
   auto names = robots_.targets();
   std::string text = "→ ";
   for (std::size_t i = 0; i < names.size(); ++i) text += (i ? ", " : "") + robots_.label(names[i]);
-  if (names.empty()) text += "이 App";
+  if (names.empty()) text += srf_viz::tr("this app");
   std::vector<std::string> dropped;
   {
     std::lock_guard<std::mutex> lock(mutex_);

@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <utility>
 
+#include "srf_viz/core/i18n.hpp"
 #include "srf_viz/tui/views/figure_view.hpp"
 
 namespace srf_teleop::viz {
@@ -32,10 +33,10 @@ std::vector<Element> TeleopDialog::content(int width) {
   Element route = paragraph(model_.channel().route_text());
   rows.push_back(route);
   rows.push_back(separatorLight());
-  srf_viz::tui::Lines meters = {meter("앞뒤", c.linear, limits.max_linear, "m/s"), meter("회전", c.angular, limits.max_angular, "rad/s")};
+  srf_viz::tui::Lines meters = {meter(srf_viz::tr("forward"), c.linear, limits.max_linear, "m/s"), meter(srf_viz::tr("turn"), c.angular, limits.max_angular, "rad/s")};
   if (profile.uses_side_and_up()) {
-    meters.push_back(meter("옆", c.lateral, limits.max_linear, "m/s"));
-    meters.push_back(meter("위아래", c.vertical, limits.max_linear, "m/s"));
+    meters.push_back(meter(srf_viz::tr("side"), c.lateral, limits.max_linear, "m/s"));
+    meters.push_back(meter(srf_viz::tr("up"), c.vertical, limits.max_linear, "m/s"));
   }
   const srf_viz::tui::LineColumns columns(meters);
   for (const auto& line : meters) rows.push_back(columns.render(line, width));

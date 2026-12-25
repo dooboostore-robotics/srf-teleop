@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "srf_viz/core/i18n.hpp"
 #include "srf_viz/qt/key_bindings.hpp"
 #include "srf_viz/qt/map_view.hpp"
 #include "srf_viz/qt/scene_view.hpp"
@@ -42,7 +43,7 @@ bool is_move_key(int key) {
 }
 }  // namespace
 
-TeleopPlugin::TeleopPlugin() : VizPlugin({"teleop", "Teleop", "1.0", {}}) {}
+TeleopPlugin::TeleopPlugin() : VizPlugin({"teleop", srf_viz::i18n::tr_later("Teleop"), "1.0", {}}) {}
 
 TeleopPlugin::~TeleopPlugin() { shutdown(); }
 
@@ -52,8 +53,8 @@ void TeleopPlugin::initialize(srf_viz::qt::VizHost& host) {
   }
   host_ = &host;
   // 키 안내: 아래 상태 줄 · 왼쪽 패널의 안내 글 앞에 붙인다
-  host.window().statusBar()->showMessage("W/A/S/D: teleop   U/O · I/K: 옆 · 위아래 (드론)   Q/Z: speed   " + host.window().statusBar()->currentMessage());
-  if (auto* help = host.window().findChild<QLabel*>("keyHelp")) help->setText("W/A/S/D teleop · Q/Z speed · " + help->text());
+  host.window().statusBar()->showMessage(QObject::tr("W/A/S/D: teleop   U/O · I/K: side, up, down (drone)   Q/Z: speed   ") + host.window().statusBar()->currentMessage());
+  if (auto* help = host.window().findChild<QLabel*>("keyHelp")) help->setText(QObject::tr("W/A/S/D teleop · Q/Z speed · ") + help->text());
   hud_ = new QLabel("teleop x1.00", &host.scene());
   hud_->setAttribute(Qt::WA_TransparentForMouseEvents);
   hud_->setStyleSheet("background: rgba(8,10,14,175); color: #e1e6f0; font: 11px monospace; padding: 3px 8px;");
@@ -75,7 +76,7 @@ void TeleopPlugin::initialize(srf_viz::qt::VizHost& host) {
   auto* backward = new QPushButton("↓", panel);
   auto* left = new QPushButton("←", panel);
   auto* right = new QPushButton("→", panel);
-  auto* stop = new QPushButton("STOP", panel);
+  auto* stop = new QPushButton(QObject::tr("STOP"), panel);
   const auto bind = [this](QPushButton* button, int bit) {
     button->setMinimumSize(46, 34);
     connect(button, &QPushButton::pressed, this, [this, bit] { direction_ |= bit; });
@@ -92,14 +93,14 @@ void TeleopPlugin::initialize(srf_viz::qt::VizHost& host) {
   pad->addWidget(backward, 2, 1);
   // 드론: 옆 (linear.y) · 위아래 (linear.z). 바퀴 로봇은 무시하니 늘 둔다 — 키보드 U/O · I/K 와 같은 글자
   const auto add_extra = [&](const char* text, int bit, int row, int column) {
-    auto* button = new QPushButton(QString::fromUtf8(text), panel);
+    auto* button = new QPushButton(QObject::tr(text), panel);
     bind(button, bit);
     pad->addWidget(button, row, column);
   };
-  add_extra("⇠ 옆 (U)", 16, 3, 0);
-  add_extra("⇡ 위 (I)", 64, 3, 1);
-  add_extra("옆 ⇢ (O)", 32, 3, 2);
-  add_extra("⇣ 아래 (K)", 128, 4, 1);
+  add_extra(srf_viz::i18n::tr_later("⇠ Left (U)"), 16, 3, 0);
+  add_extra(srf_viz::i18n::tr_later("⇡ Up (I)"), 64, 3, 1);
+  add_extra(srf_viz::i18n::tr_later("Right ⇢ (O)"), 32, 3, 2);
+  add_extra(srf_viz::i18n::tr_later("⇣ Down (K)"), 128, 4, 1);
   layout->addLayout(pad);
   connect(stop, &QPushButton::clicked, this, [this] {
     direction_ = 0;
@@ -107,7 +108,7 @@ void TeleopPlugin::initialize(srf_viz::qt::VizHost& host) {
   });
 
   auto* speed_row = new QHBoxLayout();
-  speed_row->addWidget(new QLabel("speed", panel));
+  speed_row->addWidget(new QLabel(QObject::tr("speed"), panel));
   speed_ = new QSlider(Qt::Horizontal, panel);
   speed_->setRange(25, 150);
   speed_->setValue(100);
@@ -119,7 +120,7 @@ void TeleopPlugin::initialize(srf_viz::qt::VizHost& host) {
 
   // 명령은 헤더에서 고른 대상 모두에게 (VizModel::publish_cmd_vel) — 이 패널이 따로 고르지 않는다.
   // 전체 정지: 대상과 상관없이 붙은 모든 로봇을 세운다 (로봇 여럿일 때만 보인다)
-  stop_all_ = new QPushButton("전체 정지 (붙은 모든 로봇)", panel);
+  stop_all_ = new QPushButton(QObject::tr("Stop all (every connected robot)"), panel);
   stop_all_->setFocusPolicy(Qt::NoFocus);
   stop_all_->setStyleSheet("QPushButton { background: #4a1d22; border-color: #8a3a42; }");
   layout->addWidget(stop_all_);

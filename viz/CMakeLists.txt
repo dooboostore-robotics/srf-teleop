@@ -38,6 +38,8 @@ if(TARGET srf_viz::tui AND NOT TARGET srf_teleop_viz_tui)
   target_compile_options(srf_teleop_viz_tui PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
+srf_engine_translations(srf_teleop_viz_core srf_teleop_viz_qt srf_teleop_viz_web)  # ../lang/ko.json
+
 if(SRF_TELEOP_BUILD_TESTS AND TARGET srf_viz::core)
   get_target_property(_srf_teleop_viz_dir srf_viz_core SOURCE_DIR)  # srf-viz 의 시험 틀 (tests/support/check.hpp)
   function(srf_teleop_viz_test name)

@@ -2,6 +2,7 @@
 
 #include <cstdio>
 #include <utility>
+#include "srf_viz/core/i18n.hpp"
 
 namespace srf_teleop::viz {
 
@@ -20,14 +21,12 @@ TeleopDialogModel::~TeleopDialogModel() {
 }
 
 std::string TeleopDialogModel::key_status() const {
-  const std::string keys = teleop_->key_count() > 0 ? "키 " + teleop_->last_key() + " ×" + std::to_string(teleop_->key_count()) : "키 입력 대기 중";
-  char speeds[80];
-  std::snprintf(speeds, sizeof(speeds), " · 설정 v %.2f m/s · ω %.2f rad/s", teleop_->linear_speed(), teleop_->angular_speed());
-  return keys + speeds;
+  const std::string keys = teleop_->key_count() > 0 ? srf_viz::i18n::text("key %s ×%d", teleop_->last_key().c_str(), static_cast<int>(teleop_->key_count())) : srf_viz::tr("press a key");
+  return keys + srf_viz::i18n::text(" · set v %.2f m/s · ω %.2f rad/s", teleop_->linear_speed(), teleop_->angular_speed());
 }
 
 std::string TeleopDialogModel::footer() const {
-  return teleop_->profile().help() + " · 방향키 · s/space 정지 · -/= 속도 · t 대상 고르기 · Esc 끝";
+  return teleop_->profile().help() + srf_viz::tr(" · arrows · s/space stop · -/= speed · t targets · Esc end");
 }
 
 srf_viz::core::DialogModel::Outcome TeleopDialogModel::on_key(const srf_viz::core::Key& key) {

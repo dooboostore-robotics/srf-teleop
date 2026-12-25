@@ -3,6 +3,7 @@
 #include <utility>
 
 #include "tui/teleop_dialog.hpp"
+#include "srf_viz/core/i18n.hpp"
 #include "srf_viz/tui/app.hpp"
 #include "srf_viz/tui/menus/action_item.hpp"
 
@@ -17,7 +18,7 @@ srf_viz::tui::PluginInfo TeleopTuiPlugin::info() const { return {model_->profile
 
 void TeleopTuiPlugin::install(srf_viz::tui::App& app) {
   channel_ = std::make_shared<TeleopChannel>(app.bus(), app.robots());
-  app.window().main_menu().add<srf_viz::tui::ActionItem>(menu_key_, model_->profile().title() + " (키보드)", [this, &app] {
+  app.window().main_menu().add<srf_viz::tui::ActionItem>(menu_key_, srf_viz::i18n::text("%s (keyboard)", model_->profile().title().c_str()), [this, &app] {
     app.window().open(std::make_unique<TeleopDialog>(model_, channel_, [&app] { app.open_targets(); }));
   });
 }

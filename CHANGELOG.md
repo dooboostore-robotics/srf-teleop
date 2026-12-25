@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The text of the viewer plugins is English in the source and shown in the language of the viewer (Korean: `lang/ko.json`; see "Texts in other languages" of srf-engine).
+
 ### Added
 
 - `LeaderFollowerNode` (`leader_follower`): a follower robot copies a leader robot moved by hand. Moved out of srf-examples' physical-ai-ws with its tests; node name, topics, services, parameters and behaviour are unchanged.

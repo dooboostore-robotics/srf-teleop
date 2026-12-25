@@ -46,15 +46,15 @@ TEST(tui_teleop_dialog_drives_and_stops_on_close) {
     app.install(std::make_unique<TeleopTuiPlugin>(std::make_unique<GroundProfile>(), "d"));
     app.install(std::make_unique<TeleopTuiPlugin>(std::make_unique<DroneProfile>(), "u"));
     tui::TuiDriver drive(app, 100, 30);
-    CHECK(drive.shows("d 주행 (바퀴)"));
-    CHECK(drive.shows("u 주행 (드론)"));
+    CHECK(drive.shows("d Drive (wheels)"));
+    CHECK(drive.shows("u Drive (drone)"));
     drive.press("d");  // 탭 글자 = 바로 창
-    CHECK(drive.shows("주행 (바퀴) → cmd_vel_teleop"));
-    CHECK(!drive.shows("위아래"));
-    CHECK(drive.shows("→ 이 App"));
+    CHECK(drive.shows("Drive (wheels) → cmd_vel_teleop"));
+    CHECK(!drive.shows("up"));
+    CHECK(drive.shows("→ this app"));
     drive.press("w");
     CHECK(drive.shows("+0.15 m/s"));
-    CHECK(drive.shows("키 w ×1"));
+    CHECK(drive.shows("key w ×1"));
     for (int i = 0; i < 6; ++i) {
       std::this_thread::sleep_for(50ms);
       drive.draw();  // 화면 tick = 심장 박동
@@ -65,7 +65,7 @@ TEST(tui_teleop_dialog_drives_and_stops_on_close) {
     drive.press("q");  // 창 안에서 q 는 사선 (끝내기 X)
     CHECK(!app.window().quit_requested());
     drive.press("esc");
-    CHECK(!drive.shows("주행 (바퀴) → cmd_vel_teleop"));
+    CHECK(!drive.shows("Drive (wheels) → cmd_vel_teleop"));
     std::this_thread::sleep_for(50ms);
     got = log.snapshot();
     CHECK(!got.empty() && got.back().linear.x == 0.0 && got.back().angular.z == 0.0);
@@ -82,8 +82,8 @@ TEST(tui_teleop_drone_sends_all_axes) {
   app.install(std::make_unique<TeleopTuiPlugin>(std::make_unique<DroneProfile>(), "u"));
   tui::TuiDriver drive(app, 100, 30);
   drive.press("u");
-  CHECK(drive.shows("주행 (드론) → cmd_vel_teleop"));
-  CHECK(drive.shows("위아래"));
+  CHECK(drive.shows("Drive (drone) → cmd_vel_teleop"));
+  CHECK(drive.shows("up"));
   drive.press("w").press("u").press("i");
   for (int i = 0; i < 6; ++i) {
     std::this_thread::sleep_for(50ms);

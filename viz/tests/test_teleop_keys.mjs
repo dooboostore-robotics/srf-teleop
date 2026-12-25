@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 const www = mkdtempSync(join(tmpdir(), 'teleop-'));
 const folder = join(www, 'plugins');
 mkdirSync(folder);
-copyFileSync(join(dirname(process.argv[2]), '..', 'url_state.js'), join(www, 'url_state.js'));
+for (const name of ['url_state.js', 'i18n.js']) copyFileSync(join(dirname(process.argv[2]), '..', name), join(www, name));
 writeFileSync(join(www, 'package.json'), '{"type":"module"}');
 copyFileSync(process.argv[2], join(folder, 'util.js'));
 for (const name of ['teleop.js', 'teleop_drone.js']) copyFileSync(new URL(`../web/www/plugins/${name}`, import.meta.url), join(folder, name));

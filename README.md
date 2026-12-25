@@ -105,7 +105,7 @@ All of them publish `cmd_vel_teleop` (`geometry_msgs/Twist`, `QOS_CMD_VEL`: a co
 | At first | 0.18 m/s | 0.26 m/s | 0.15 m/s, drone 0.3 |
 | At most | 0.30 m/s, drone 1.0 | 0.39 m/s | 0.26 m/s, drone 1.0 |
 
-The `S` key on the web and the back button (web, Qt) drive at 0.65 × the speed. With two or more robots linked, the web and Qt panels also show a button that stops **all** of them, not only the targets (`전체 정지`).
+The `S` key on the web and the back button (web, Qt) drive at 0.65 × the speed. With two or more robots linked, the web and Qt panels also show a button that stops **all** of them, not only the targets (`Stop all`).
 
 `teleop_drone`: on the web the same panel with the speed limit raised to 1.0 m/s, in the terminal the `DroneProfile`. The Qt `teleop` drives drones too.
 
