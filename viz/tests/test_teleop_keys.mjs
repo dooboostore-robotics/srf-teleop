@@ -5,12 +5,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-// 브라우저처럼 www/plugins 에 같이 있다 (서로 '/url_state.js' 처럼 부른다: node 에는 사이트 뿌리가 없어 이 폴더의 주소로 바꾼다)
+// 브라우저처럼 www/plugins 에 같이 있다 (서로 '/i18n.js' 처럼 부른다: node 에는 사이트 뿌리가 없어 이 폴더의 주소로 바꾼다)
 const www = mkdtempSync(join(tmpdir(), 'teleop-'));
 const folder = join(www, 'plugins');
 mkdirSync(folder);
 const put = (from, to) => writeFileSync(to, readFileSync(from, 'utf8').replaceAll('from"/', `from"${pathToFileURL(www)}/`));
-for (const name of ['url_state.js', 'i18n.js']) put(join(dirname(process.argv[2]), '..', name), join(www, name));
+put(join(dirname(process.argv[2]), '../i18n.js'), join(www, 'i18n.js'));
 writeFileSync(join(www, 'package.json'), '{"type":"module"}');
 put(process.argv[2], join(folder, 'util.js'));
 for (const name of ['teleop.js', 'teleop_drone.js']) copyFileSync(new URL(`../web/www/plugins/${name}`, import.meta.url), join(folder, name));
