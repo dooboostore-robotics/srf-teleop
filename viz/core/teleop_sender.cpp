@@ -30,7 +30,9 @@ void TeleopSender::loop() {
   const auto heartbeat = duration_cast<steady_clock::duration>(duration<double>(options_.heartbeat_sec));
   int stops_left = 0;
   std::unique_lock<std::mutex> lock(mutex_);
-  while (!wake_.wait_for(lock, period, [this] { return stopping_; })) {
+  auto due = steady_clock::now() + period;  // 때를 정해 두고 기다린다: 보내는 시간 · 늦게 깬 시간이 주기에 쌓이지 않는다
+  while (!wake_.wait_until(lock, due, [this] { return stopping_; })) {
+    if (due += period; due < steady_clock::now()) due = steady_clock::now() + period;  // 한참 막혔으면 밀린 때는 버린다: 몰아 보내지 않는다
     const bool alive = steady_clock::now() - beat_at_ < heartbeat;
     lock.unlock();
     const TeleopCommand command = alive ? source_() : TeleopCommand{};

@@ -1,4 +1,5 @@
 // 텔레옵 모델 · 보내기 스레드 (옛 CLI test_teleop_sender.py 를 옮김)
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <mutex>
@@ -121,6 +122,58 @@ TEST(teleop_sender_rate_heartbeat_and_stop) {
   // ⑤ 사라질 때 마지막은 항상 정지
   auto sent = rec.take();
   CHECK(!sent.empty() && sent.back().second.still());
+}
+
+TEST(teleop_sender_keeps_its_rate_when_sending_is_slow) {
+  Recorder rec;
+  TeleopSender sender([] { return TeleopCommand{.linear = 0.1}; },
+                      [&](const TeleopCommand& c) {
+                        std::this_thread::sleep_for(30ms);
+                        rec.add(c);
+                      },
+                      TeleopSender::Options{.hz = 20.0, .heartbeat_sec = 5.0, .stop_repeats = 3});
+  std::this_thread::sleep_for(1200ms);
+  const auto sent = rec.take().size();
+  CHECK(sent >= 18 && sent <= 25);  // 1.2 s × 20 Hz = 24, 보내는 30 ms 가 주기에 더해지면 15
+}
+
+TEST(teleop_sender_after_a_blocked_send_sends_no_backlog_and_stops_at_once) {
+  Recorder rec;
+  std::atomic<double> speed{0.1};
+  std::atomic<bool> block{false};
+  TeleopSender sender([&] { return TeleopCommand{.linear = speed}; },
+                      [&](const TeleopCommand& c) {
+                        if (block.exchange(false)) std::this_thread::sleep_for(300ms);
+                        rec.add(c);
+                      },
+                      TeleopSender::Options{.hz = 20.0, .heartbeat_sec = 5.0, .stop_repeats = 3});
+  // ① 보내기가 300 ms 막혔다 풀리면: 밀린 여섯을 몰아 보내지 않고 20 Hz 로 이어 간다
+  std::this_thread::sleep_for(200ms);
+  rec.take();
+  block = true;
+  std::this_thread::sleep_for(800ms);
+  auto sent = rec.take();
+  CHECK(sent.size() >= 5);
+  for (std::size_t i = 2; i < sent.size(); ++i) CHECK(sent[i].first - sent[i - 2].first > 40ms);  // 붙어 나가는 것은 막혔던 것 + 지금 것 둘까지
+  // ② 막힌 동안 놓으면: 막혔던 것 하나 뒤로는 옛 속도가 없고 정지가 바로 나간다
+  block = true;
+  std::this_thread::sleep_for(150ms);
+  rec.take();
+  speed = 0.0;
+  std::this_thread::sleep_for(600ms);
+  sent = rec.take();
+  CHECK(sent.size() == 4 && !sent[0].second.still() && sent[1].second.still() && sent[3].second.still());
+  CHECK(sent.size() > 1 && sent[1].first - sent[0].first < 100ms);
+  // ③ 평소에 놓으면 다음 때 (50 ms) 에 정지
+  speed = 0.1;
+  std::this_thread::sleep_for(200ms);
+  rec.take();
+  const auto released = std::chrono::steady_clock::now();
+  speed = 0.0;
+  std::this_thread::sleep_for(300ms);
+  sent = rec.take();
+  const auto stop = std::find_if(sent.begin(), sent.end(), [](const auto& s) { return s.second.still(); });
+  CHECK(stop != sent.end() && stop->first - released < 150ms);
 }
 
 TEST(teleop_goes_to_every_target_and_stops_dropped_ones) {
