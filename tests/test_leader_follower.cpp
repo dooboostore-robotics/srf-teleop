@@ -323,3 +323,27 @@ SRF_TEST(broken_leader_values_count_as_silence) {
   for (const auto& command : b.commands)
     for (const double value : command) CHECK(std::isfinite(value));
 }
+
+// 이 로봇의 E-STOP: 팔 · 바퀴 따라가기가 꺼지고, 걸린 동안은 켤 수 없고, 풀려도 저절로 따라가지 않는다
+SRF_TEST(e_stop_switches_following_off_until_a_person_switches_it_on) {
+  Bench b;
+  b.run(0.5);
+  CHECK(b.set("enable_arm", true).success);
+  CHECK(b.set("enable_base", true).success);
+  b.drive(0.1, 0.0);
+  b.run(1.0);
+  CHECK(b.twists.back().linear.x > 0.05);
+  b.follower->topics().publish("hardware/e_stop", Bool{true}, srf_engine::QOS_LATCHED);
+  CHECK(b.arm_is("off") && b.base_is("off"));
+  CHECK_NEAR(0.0, b.twists.back().linear.x, 1e-9);
+  const std::size_t commands = b.commands.size(), twists = b.twists.size();
+  CHECK(!b.set("enable_arm", true).success);
+  CHECK(!b.set("enable_base", true).success);
+  b.joints[1] = -0.5;
+  b.run(1.0);
+  b.follower->topics().publish("hardware/e_stop", Bool{false}, srf_engine::QOS_LATCHED);
+  b.run(1.0);
+  CHECK_EQ(commands, b.commands.size());
+  CHECK_EQ(twists, b.twists.size());
+  CHECK(b.set("enable_arm", true).success);
+}

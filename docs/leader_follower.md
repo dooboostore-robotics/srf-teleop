@@ -31,6 +31,7 @@ nodes.push_back(std::make_unique<srf_teleop::LeaderFollowerNode>(context, leader
 - **Wheels**: the leader's wheel speeds become body v · w, small values become 0, speed and acceleration are limited. The wheel angle is not matched, so an offset adds up. On the same troubles, or when the follower's own wheel torque becomes `off`, it sends 0 at once and **switches itself off**: it has to be enabled again.
 - **Torque state**: `"on"`, `"off"` or `"unknown"`, repeated by the robot's hardware driver at least every `leader_timeout` (e.g. `opencr_srf::TorqueNode` at 20 Hz). It is also the heartbeat of the leader's board. The driver and this node do not include each other: each side writes down the topic names and `QOS_TORQUE_STATE` (messages older than 0.2 s are dropped).
 
+- **E-STOP**: when the follower's own `hardware/e_stop` turns true, both parts **switch themselves off** and cannot be enabled until the reset. After the reset a person enables them again. The leader's E-STOP reaches this node only as a leader that stopped moving.
 - **Refused enabling**: while the leader is silent, its torque is not `off`, or the follower's own torque is `off`; the arm also needs the follower's own `joint_states` once.
 - **Incomplete leader message** (a joint or wheel missing, or not a number): dropped, so it counts as silence.
 - `twist_mux` has no input for `cmd_vel_leader` by default: add one, below `teleop` in priority, so that a person at the viewer wins.
@@ -44,6 +45,7 @@ Threads, one run from start to end, and the states as a figure: [architecture](a
 | In (leader) | `joint_states` | `sensor_msgs/JointState` with the arm joints, `wheel_left_joint`, `wheel_right_joint` and their velocities |
 | In (leader and own) | `arm/torque_state` · `wheel/torque_state` | `std_msgs/String` |
 | In (own) | `joint_states` | `sensor_msgs/JointState` |
+| In (own) | `hardware/e_stop` | `std_msgs/Bool`, latched |
 | Out | `arm_joint_command` | `sensor_msgs/JointState`, 100 Hz while the arm part aligns or follows |
 | Out | `cmd_vel_leader` | `geometry_msgs/Twist` (`QOS_CMD_VEL`), 100 Hz while the wheel part is on |
 | Out | `leader_follower/state` | `std_msgs/String` JSON `{arm, arm_reason, base, base_reason}`, latched |

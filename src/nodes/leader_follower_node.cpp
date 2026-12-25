@@ -4,6 +4,7 @@
 #include <cmath>
 #include <utility>
 
+#include "srf_engine/net/origin.hpp"
 #include "srf_engine/util/json.hpp"
 
 namespace srf_teleop {
@@ -17,6 +18,7 @@ namespace {
 constexpr const char* kCommandTopic = "arm_joint_command";
 constexpr const char* kBaseTopic = "cmd_vel_leader";
 constexpr const char* kStateTopic = "leader_follower/state";
+constexpr const char* E_STOP_REASON = "The E-STOP of this robot is on";
 constexpr std::size_t kGripper = 4;
 bool positive(double value) { return value > 0.0; }
 bool not_negative(double value) { return value >= 0.0; }
@@ -70,6 +72,15 @@ LeaderFollowerNode::LeaderFollowerNode(srf_engine::Context& context, srf_engine:
   };
   subscribe<String>(ARM_TORQUE_STATE_TOPIC_NAME, hear(own_arm_torque_), QOS_TORQUE_STATE);
   subscribe<String>(WHEEL_TORQUE_STATE_TOPIC_NAME, hear(own_wheel_torque_), QOS_TORQUE_STATE);
+  subscribe<srf_engine::msgs::Bool>(E_STOP_TOPIC_NAME, [this](const srf_engine::msgs::Bool& message) {
+    if (srf_engine::net::message_origin().remote()) return;  // 다른 로봇의 것
+    std::lock_guard<std::mutex> lock(mutex_);
+    e_stop_ = message.data;
+    if (!e_stop_) return;
+    if (arm_ != Arm::Off) arm_ = Arm::Off, arm_reason_ = E_STOP_REASON;  // 풀린 뒤에도 사람이 다시 켜야 따라간다
+    if (base_on_) stop_base(E_STOP_REASON);
+    publish_state();
+  }, srf_engine::QOS_LATCHED);
   create_timer(0.01, [this] { tick(); });
   publish_state();
 
@@ -125,7 +136,7 @@ SetBoolResponse LeaderFollowerNode::enable_arm(bool on) {
     return {true, "팔 따라가기 꺼짐 (토크는 그대로 — 팔은 그 자리를 지킨다)"};
   }
   if (arm_ != Arm::Off) return {true, "이미 켜져 있다"};
-  std::string why = trouble(leader_arm_torque_, "팔");
+  std::string why = e_stop_ ? E_STOP_REASON : trouble(leader_arm_torque_, "팔");
   if (why.empty() && own_arm_torque_.text == "off") why = "이 로봇의 팔 토크가 꺼져 있다 (arm/set_torque true)";
   if (why.empty() && !measured_) why = "이 로봇의 joint_states 가 아직 없다";
   if (!why.empty()) return {false, why};
@@ -143,7 +154,7 @@ SetBoolResponse LeaderFollowerNode::enable_base(bool on) {
     return {true, "바퀴 따라가기 꺼짐"};
   }
   if (base_on_) return {true, "이미 켜져 있다"};
-  std::string why = trouble(leader_wheel_torque_, "바퀴");
+  std::string why = e_stop_ ? E_STOP_REASON : trouble(leader_wheel_torque_, "바퀴");
   if (why.empty() && own_wheel_torque_.text == "off") why = "이 로봇의 바퀴 토크가 꺼져 있다 (wheel/set_torque true)";
   if (!why.empty()) return {false, why};
   base_on_ = true, linear_ = angular_ = 0.0, base_reason_.clear();

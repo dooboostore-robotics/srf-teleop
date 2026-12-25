@@ -31,6 +31,7 @@ nodes.push_back(std::make_unique<srf_teleop::LeaderFollowerNode>(context, leader
 - **바퀴**: 리더의 바퀴 속도를 몸체의 v · w로 바꾸고, 작은 값은 0으로 만들고, 속도와 가속도를 제한한다. 바퀴 각도까지 맞추지는 않으므로 어긋남이 쌓인다. 같은 문제가 생기거나 팔로워 자신의 바퀴 토크가 `off`가 되면 바로 0을 보내고 **스스로 꺼진다**. 다시 켜 줘야 한다.
 - **토크 상태**: `"on"`, `"off"`, `"unknown"` 가운데 하나. 로봇의 하드웨어 드라이버가 적어도 `leader_timeout`마다 되풀이해서 낸다(예: `opencr_srf::TorqueNode`, 20 Hz). 리더 보드가 살아 있다는 신호이기도 하다. 드라이버와 이 노드는 서로를 include하지 않는다. 양쪽이 토픽 이름과 `QOS_TORQUE_STATE`(0.2 s보다 오래된 메시지는 버린다)를 각자 적어 둔다.
 
+- **E-STOP**: 팔로워 자신의 `hardware/e_stop`이 true가 되면 두 쪽이 모두 **스스로 꺼지고**, 풀 때까지 켤 수 없다. 푼 뒤에는 사람이 다시 켠다. 리더의 E-STOP은 이 노드에게는 움직이지 않는 리더로만 보인다.
 - **켜기를 거절할 때**: 리더가 조용할 때, 리더의 토크가 `off`가 아닐 때, 팔로워 자신의 토크가 `off`일 때. 팔은 팔로워 자신의 `joint_states`도 한 번은 받아야 한다.
 - **덜 찬 리더 메시지** (관절이나 바퀴가 빠졌거나 숫자가 아님): 버린다. 그래서 조용한 것으로 친다.
 - `twist_mux`에는 기본으로 `cmd_vel_leader` 입력이 없다. `teleop`보다 낮은 우선순위로 하나 더해서, 뷰어 앞의 사람이 이기게 한다.
@@ -44,6 +45,7 @@ nodes.push_back(std::make_unique<srf_teleop::LeaderFollowerNode>(context, leader
 | 입력 (리더) | `joint_states` | `sensor_msgs/JointState`. 팔 관절, `wheel_left_joint`, `wheel_right_joint`와 그 속도가 들어 있다 |
 | 입력 (리더와 자신) | `arm/torque_state` · `wheel/torque_state` | `std_msgs/String` |
 | 입력 (자신) | `joint_states` | `sensor_msgs/JointState` |
+| 입력 (자신) | `hardware/e_stop` | `std_msgs/Bool`, latched |
 | 출력 | `arm_joint_command` | `sensor_msgs/JointState`, 팔 쪽이 맞추거나 따라가는 동안 100 Hz |
 | 출력 | `cmd_vel_leader` | `geometry_msgs/Twist` (`QOS_CMD_VEL`), 바퀴 쪽이 켜져 있는 동안 100 Hz |
 | 출력 | `leader_follower/state` | `std_msgs/String` JSON `{arm, arm_reason, base, base_reason}`, latched |

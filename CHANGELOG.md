@@ -14,5 +14,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `leader_follower` switches the arm and the base off when the E-STOP of its robot is on (`hardware/e_stop`), and refuses to switch them on until the reset.
 - `LeaderFollowerNode` (`leader_follower`): a follower robot copies a leader robot moved by hand. Moved out of srf-examples' physical-ai-ws with its tests; node name, topics, services, parameters and behaviour are unchanged.
 - Viewer plugins `teleop` and `teleop_drone` for srf-viz (web, Qt, terminal), moved out of [srf-viz](https://github.com/dooboostore-robotics/srf-viz) (were `srf_viz::web`, `srf_viz::qt`, `srf_viz::features` and `srf_viz::core`; now `srf_teleop::viz`, headers under `viz/`). Plugin ids, topic, keys and speeds are unchanged. The keyboard is now part of the plugin: a viewer without it has no driving keys and no hint about them.

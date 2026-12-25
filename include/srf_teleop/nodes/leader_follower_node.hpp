@@ -11,6 +11,7 @@
 //            리더 값이 끊기거나 리더 토크가 off 가 아니면 hold (마지막 명령 유지) → 돌아오면 align 부터
 //            끄면 내기만 멈춘다 — 토크는 건드리지 않아 팔이 그 자리를 지킨다
 //   바퀴     같은 일이 생기면 바로 0 을 내고 꺼진다. 돌아와도 다시 켜야 간다
+//   이 로봇의 E-STOP (hardware/e_stop) 이 걸리면 둘 다 꺼진다. 풀린 뒤에도 다시 켜야 간다
 //
 // 두 로봇의 토픽 이름이 같아서 App 끼리 바로 이으면 cmd_vel · arm_joint_command · tf 가 섞인다. 그래서 리더 값은 따로 만든 Context (leader) 로만 받는다.
 #include <array>
@@ -30,6 +31,7 @@ namespace srf_teleop {
 // 토크 상태를 내는 쪽 (예: opencr-srf 의 TorqueNode) 과의 약속: "on" · "off" · "unknown" 을 0.2 s 안에 되풀이해 낸다. 서로 기대지 않게 양쪽이 자기 것을 적는다
 inline constexpr const char* ARM_TORQUE_STATE_TOPIC_NAME = "arm/torque_state";
 inline constexpr const char* WHEEL_TORQUE_STATE_TOPIC_NAME = "wheel/torque_state";
+inline constexpr const char* E_STOP_TOPIC_NAME = "hardware/e_stop";  // Bool (예: opencr-srf 의 EStopNode)
 // 늦게 온 "off" 로 달리지 않게 0.2 s 가 지난 것은 버린다
 inline constexpr srf_engine::QoS QOS_TORQUE_STATE = [] { srf_engine::QoS qos = srf_engine::QOS_COMMAND; qos.lifespan = 0.2; return qos; }();
 
@@ -77,6 +79,7 @@ class LeaderFollowerNode final : public srf_engine::Node {
   Heard leader_arm_torque_, leader_wheel_torque_, own_arm_torque_, own_wheel_torque_;
   std::optional<Joints> measured_;  // 이 로봇의 잰 관절
 
+  bool e_stop_ = false;
   Arm arm_ = Arm::Off;
   Joints command_{};
   std::optional<double> gripper_command_;  // 마지막으로 낸 그리퍼 명령: 물건을 쥔 그리퍼는 덜 닫힌 채로 재여, 잰 값에서 다시 시작하면 놓친다
