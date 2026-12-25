@@ -19,7 +19,7 @@ void TeleopChannel::refresh() {
   auto names = robots_.targets();
   std::string text = "→ ";
   for (std::size_t i = 0; i < names.size(); ++i) text += (i ? ", " : "") + robots_.label(names[i]);
-  if (names.empty()) text += srf_viz::tr("this app");
+  if (names.empty()) text += srf_viz::tr("srf-teleop.teleop_channel.this_app");
   std::vector<std::string> dropped;
   {
     std::lock_guard<std::mutex> lock(mutex_);

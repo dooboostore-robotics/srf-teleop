@@ -15,6 +15,9 @@ writeFileSync(join(www, 'package.json'), '{"type":"module"}');
 put(process.argv[2], join(folder, 'util.js'));
 for (const name of ['teleop.js', 'teleop_drone.js']) copyFileSync(new URL(`../web/www/plugins/${name}`, import.meta.url), join(folder, name));
 
+const texts = readFileSync(new URL('../../artifacts/lang/default.yaml', import.meta.url), 'utf8').matchAll(/^  (".*?"): (".*")$/gm);  // 게이트웨이가 주는 글
+globalThis.fetch = async () => ({ json: async () => ({ en: Object.fromEntries([...texts].map((row) => [JSON.parse(row[1]), JSON.parse(row[2])])) }) });
+
 class Element extends EventTarget {
   style = {};
   children = [];

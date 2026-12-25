@@ -3,5 +3,5 @@ import { tr } from '../i18n.js';
 import { buildTeleop } from './teleop.js';
 
 export function init(host) {
-  buildTeleop(host, tr('Teleop (drone)'), true);
+  buildTeleop(host, tr('srf-teleop.common.teleop_drone'), true);
 }

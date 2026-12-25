@@ -21,12 +21,12 @@ TeleopDialogModel::~TeleopDialogModel() {
 }
 
 std::string TeleopDialogModel::key_status() const {
-  const std::string keys = teleop_->key_count() > 0 ? srf_viz::i18n::text("key %s ×%d", teleop_->last_key().c_str(), static_cast<int>(teleop_->key_count())) : srf_viz::tr("press a key");
-  return keys + srf_viz::i18n::text(" · set v %.2f m/s · ω %.2f rad/s", teleop_->linear_speed(), teleop_->angular_speed());
+  const std::string keys = teleop_->key_count() > 0 ? srf_viz::i18n::text("srf-teleop.teleop_dialog_model.key", teleop_->last_key().c_str(), static_cast<int>(teleop_->key_count())) : srf_viz::tr("srf-teleop.teleop_dialog_model.press_a_key");
+  return keys + srf_viz::i18n::text("srf-teleop.teleop_dialog_model.set_v_m_s_rad", teleop_->linear_speed(), teleop_->angular_speed());
 }
 
 std::string TeleopDialogModel::footer() const {
-  return teleop_->profile().help() + srf_viz::tr(" · arrows · s/space stop · -/= speed · t targets · Esc end");
+  return teleop_->profile().help() + srf_viz::tr("srf-teleop.teleop_dialog_model.arrows_s_space_stop_speed");
 }
 
 srf_viz::core::DialogModel::Outcome TeleopDialogModel::on_key(const srf_viz::core::Key& key) {

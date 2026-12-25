@@ -3,7 +3,7 @@ import { button, buttonRow, row } from './util.js';
 
 // 앞뒤 (linear.x) · 회전 (angular.z) · 옆 (linear.y, U/O) · 위아래 (linear.z, I/K) — 바퀴 로봇은 옆 · 위아래를 무시하니 늘 둔다.
 // 드론 (teleop_drone.js) 은 같은 패널에 속도 한계만 1.0 m/s 로 올린다
-export function init(host) { buildTeleop(host, tr('Teleop'), false); }
+export function init(host) { buildTeleop(host, tr('srf-teleop.common.teleop'), false); }
 
 // 슬라이더와 키보드 WASD가 같은 속도를 쓰도록 공유한다 (teleop 과 teleop_drone 을 함께 넣어도 모듈은 하나다).
 const speeds = { linear: 0.18, angular: 0.8 };
@@ -19,7 +19,7 @@ function setSpeed(linear, angular) {
 function bindKeyboard(host) {
   if (keyboardReady) return;
   keyboardReady = true;
-  host.addHint(tr('WASD teleop'));
+  host.addHint(tr('srf-teleop.teleop.wasd_teleop'));
   const keys = new Set();
   let timer = null;
   function send() {
@@ -54,7 +54,7 @@ function bindKeyboard(host) {
       const factor = key === 'q' ? 1.25 : 1 / 1.25;
       setSpeed(speeds.linear * factor, speeds.angular * factor);
       for (const callback of speedListeners) callback(speeds.linear, speeds.angular);
-      host.toast(tr('Speed %s m/s · %s rad/s', speeds.linear.toFixed(2), speeds.angular.toFixed(2)));
+      host.toast(tr('srf-teleop.teleop.speed_m_s_rad_s', speeds.linear.toFixed(2), speeds.angular.toFixed(2)));
       return;
     }
     if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'u', 'o', 'i', 'k'].includes(key)) {
@@ -77,7 +77,7 @@ export function buildTeleop(host, title, drone) {
   bindKeyboard(host);
   // 대상 모두에게 (헤더 왼쪽 대상 고르기 — 이 패널이 따로 고르지 않는다). 로봇 한 대 ws 는 지금까지처럼
   const body = host.addPanel(title, { route: 'targets' });
-  const speed = row(body, tr('speed'));
+  const speed = row(body, tr('srf-teleop.teleop.speed'));
   const linearInput = document.createElement('input');
   linearInput.type = 'range';
   linearInput.min = '0.05';
@@ -148,7 +148,7 @@ export function buildTeleop(host, title, drone) {
 
   const forward = button(buttons, '↑', () => {});
   const left = button(buttons, '←', () => {});
-  const stopButton = button(buttons, tr('STOP'), stop, 'danger');
+  const stopButton = button(buttons, tr('srf-teleop.teleop.stop'), stop, 'danger');
   const right = button(buttons, '→', () => {});
   const back = button(buttons, '↓', () => {});
   const layout = document.createElement('div');
@@ -179,10 +179,10 @@ export function buildTeleop(host, title, drone) {
     // 옆 (U/O) · 위아래 (I/K): 키보드와 같은 글자를 버튼에 적는다
     const extra = document.createElement('div');
     extra.className = 'btn-row';
-    const strafeLeft = button(extra, tr('⇠ Left (U)'), () => {});
-    const up = button(extra, tr('⇡ Up (I)'), () => {});
-    const down = button(extra, tr('⇣ Down (K)'), () => {});
-    const strafeRight = button(extra, tr('Right ⇢ (O)'), () => {});
+    const strafeLeft = button(extra, tr('srf-teleop.teleop.left_u'), () => {});
+    const up = button(extra, tr('srf-teleop.teleop.up_i'), () => {});
+    const down = button(extra, tr('srf-teleop.teleop.down_k'), () => {});
+    const strafeRight = button(extra, tr('srf-teleop.teleop.right_o'), () => {});
     body.append(extra);
     const speed = () => Number(linearInput.value);
     bind(strafeLeft, () => 0, () => 0, speed, () => 0);
@@ -192,7 +192,7 @@ export function buildTeleop(host, title, drone) {
   }
 
   // 전체 정지: 대상과 상관없이 붙은 모든 로봇을 세운다 (로봇 여럿일 때만 보인다)
-  const allStop = button(buttonRow(body), tr('Stop all (every connected robot)'), () => {
+  const allStop = button(buttonRow(body), tr('srf-teleop.teleop.stop_all_every_connected_robot'), () => {
     host.sendTwist('cmd_vel_teleop', 0, 0, 0, 0, (host.apps?.() ?? []).map((app) => app.origin));
   }, 'danger');
   const syncAllStop = () => { allStop.hidden = (host.apps?.() ?? []).length < 2; };

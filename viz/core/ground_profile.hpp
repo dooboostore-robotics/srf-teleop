@@ -13,8 +13,8 @@ class GroundProfile final : public TeleopProfile {
   explicit GroundProfile(TeleopLimits limits = {}) : TeleopProfile(limits) {}
 
   [[nodiscard]] std::string id() const override { return "teleop"; }
-  [[nodiscard]] std::string title() const override { return srf_viz::tr("Drive (wheels)"); }
-  [[nodiscard]] std::string help() const override { return srf_viz::tr("w/x forward, back · a/d turn · q/e/z/c diagonal"); }
+  [[nodiscard]] std::string title() const override { return srf_viz::tr("srf-teleop.ground_profile.drive_wheels"); }
+  [[nodiscard]] std::string help() const override { return srf_viz::tr("srf-teleop.ground_profile.w_x_forward_back_a"); }
   [[nodiscard]] bool uses_side_and_up() const override { return false; }
   bool steer(const std::string& key, TeleopAxes& axes) const override;
   [[nodiscard]] TeleopCommand command(const TeleopAxes& axes, double linear, double angular) const override;

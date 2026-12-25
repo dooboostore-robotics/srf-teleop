@@ -18,8 +18,8 @@ class DroneProfile final : public TeleopProfile {
   explicit DroneProfile(TeleopLimits limits = default_limits()) : TeleopProfile(limits) {}
 
   [[nodiscard]] std::string id() const override { return "teleop_drone"; }
-  [[nodiscard]] std::string title() const override { return srf_viz::tr("Drive (drone)"); }
-  [[nodiscard]] std::string help() const override { return srf_viz::tr("w/x forward, back · a/d turn · u/o side · i/k up, down"); }
+  [[nodiscard]] std::string title() const override { return srf_viz::tr("srf-teleop.drone_profile.drive_drone"); }
+  [[nodiscard]] std::string help() const override { return srf_viz::tr("srf-teleop.drone_profile.w_x_forward_back_a"); }
   [[nodiscard]] bool uses_side_and_up() const override { return true; }
   bool steer(const std::string& key, TeleopAxes& axes) const override;
   [[nodiscard]] TeleopCommand command(const TeleopAxes& axes, double linear, double angular) const override;
