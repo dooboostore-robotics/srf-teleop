@@ -18,7 +18,7 @@ srf_viz::tui::PluginInfo TeleopTuiPlugin::info() const { return {model_->profile
 
 void TeleopTuiPlugin::install(srf_viz::tui::App& app) {
   channel_ = std::make_shared<TeleopChannel>(app.bus(), app.robots());
-  app.window().main_menu().add<srf_viz::tui::ActionItem>(menu_key_, srf_viz::i18n::text("srf-teleop.teleop.keyboard", model_->profile().title().c_str()), [this, &app] {
+  app.window().main_menu().add<srf_viz::tui::ActionItem>(menu_key_, srf_viz::tui::LabelFn([this] { return srf_viz::i18n::text("srf-teleop.teleop.keyboard", model_->profile().title().c_str()); }), [this, &app] {
     app.window().open(std::make_unique<TeleopDialog>(model_, channel_, [&app] { app.open_targets(); }));
   });
 }
