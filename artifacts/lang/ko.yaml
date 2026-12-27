@@ -1,4 +1,4 @@
-extends: default.yaml
+extends: ./default.yaml
 translation:
   "srf-teleop.common.teleop": "텔레옵"
   "srf-teleop.common.teleop_drone": "텔레옵 (드론)"
