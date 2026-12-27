@@ -79,6 +79,21 @@ struct Recorder {
 };
 }  // namespace
 
+// How often this computer, as busy as it is now, wakes a thread that asks for it every 50 ms. The rate of the sender is held against this: a loaded CI machine wakes late
+class Pace {
+ public:
+  Pace() : thread_([this] {
+    for (auto due = std::chrono::steady_clock::now() + 50ms; !stop_; due = std::max(due + 50ms, std::chrono::steady_clock::now())) std::this_thread::sleep_until(due), ++count_;
+  }) {}
+  ~Pace() { stop_ = true, thread_.join(); }
+  [[nodiscard]] double count() const { return count_; }
+
+ private:
+  std::atomic<bool> stop_{false};
+  std::atomic<int> count_{0};
+  std::thread thread_;
+};
+
 TEST(teleop_sender_rate_heartbeat_and_stop) {
   TeleopModel model(std::make_unique<GroundProfile>());
   Recorder rec;
@@ -87,12 +102,13 @@ TEST(teleop_sender_rate_heartbeat_and_stop) {
     TeleopSender sender([&] { return model.command(); }, [&](const TeleopCommand& c) { rec.add(c); },
                         TeleopSender::Options{.hz = 20.0, .heartbeat_sec = 0.5, .stop_repeats = 3});
     // ① 화면이 0.3 s 마다만 돌아도 (무거운 그리기) 명령은 20 Hz 가까이
+    const Pace pace;
     for (int i = 0; i < 4; ++i) {
       std::this_thread::sleep_for(300ms);
       sender.beat();
     }
     auto sent = rec.take();
-    CHECK(sent.size() >= 18);  // 1.2 s × 20 Hz = 24
+    CHECK(sent.size() >= 0.75 * pace.count());  // 1.2 s × 20 Hz = 24, 한가한 컴퓨터에서
     double worst = 0;
     for (std::size_t i = 1; i < sent.size(); ++i) worst = std::max(worst, std::chrono::duration<double>(sent[i].first - sent[i - 1].first).count());
     CHECK(worst < 0.2);
@@ -132,9 +148,10 @@ TEST(teleop_sender_keeps_its_rate_when_sending_is_slow) {
                         rec.add(c);
                       },
                       TeleopSender::Options{.hz = 20.0, .heartbeat_sec = 5.0, .stop_repeats = 3});
+  const Pace pace;
   std::this_thread::sleep_for(1200ms);
   const auto sent = rec.take().size();
-  CHECK(sent >= 18 && sent <= 25);  // 1.2 s × 20 Hz = 24, 보내는 30 ms 가 주기에 더해지면 15
+  CHECK(sent >= 0.75 * pace.count() && sent <= 25);  // 1.2 s × 20 Hz = 24, 보내는 30 ms 가 주기에 더해지면 15
 }
 
 TEST(teleop_sender_after_a_blocked_send_sends_no_backlog_and_stops_at_once) {

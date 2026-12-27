@@ -36,7 +36,7 @@ const hints = [];
 const panels = [];
 const host = {
   addPanel() { panels.push(new Element()); return panels.at(-1); },
-  addHint: (text) => hints.push(text),
+  addHint: (text) => hints.push(text.in.en)  /* a text of the viewer: one sentence per language */,
   toast() {},
   apps: () => [],
   sendTwist: (topic, linear, angular, lateral = 0, vertical = 0) => sent.push({ topic, linear, angular, lateral, vertical }),
