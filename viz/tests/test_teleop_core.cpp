@@ -2,6 +2,8 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
+#include <cstdio>
 #include <mutex>
 #include <thread>
 #include <vector>
@@ -79,20 +81,42 @@ struct Recorder {
 };
 }  // namespace
 
-// How often this computer, as busy as it is now, wakes a thread that asks for it every 50 ms. The rate of the sender is held against this: a loaded CI machine wakes late
+// How often a plain loop of 50 ms comes round on this computer, as busy as it is now, when each round works for `work`. A loaded CI machine wakes threads late;
+// the sender is held against this, not against a clock. Like the sender it waits on a condition and does not catch up on what it missed
 class Pace {
  public:
-  Pace() : thread_([this] {
-    for (auto due = std::chrono::steady_clock::now() + 50ms; !stop_; due = std::max(due + 50ms, std::chrono::steady_clock::now())) std::this_thread::sleep_until(due), ++count_;
+  explicit Pace(std::chrono::milliseconds work = 0ms) : thread_([this, work] {
+    std::unique_lock<std::mutex> lock(mutex_);
+    auto due = std::chrono::steady_clock::now() + 50ms;
+    while (!wake_.wait_until(lock, due, [this] { return stop_; })) {
+      if (due += 50ms; due < std::chrono::steady_clock::now()) due = std::chrono::steady_clock::now() + 50ms;
+      lock.unlock();
+      if (work > 0ms) std::this_thread::sleep_for(work);
+      ++count_;
+      lock.lock();
+    }
   }) {}
-  ~Pace() { stop_ = true, thread_.join(); }
+  ~Pace() {
+    { std::lock_guard<std::mutex> lock(mutex_); stop_ = true; }
+    wake_.notify_all(), thread_.join();
+  }
   [[nodiscard]] double count() const { return count_; }
 
  private:
-  std::atomic<bool> stop_{false};
+  std::mutex mutex_;
+  std::condition_variable wake_;
+  bool stop_ = false;
   std::atomic<int> count_{0};
   std::thread thread_;
 };
+
+// A failure says both numbers
+bool keeps_pace(std::size_t sent, const Pace& pace) {
+  const double count = pace.count();
+  if (sent >= 0.75 * count) return true;
+  std::printf("  sent %zu, a plain loop %g\n", sent, count);
+  return false;
+}
 
 TEST(teleop_sender_rate_heartbeat_and_stop) {
   TeleopModel model(std::make_unique<GroundProfile>());
@@ -108,7 +132,7 @@ TEST(teleop_sender_rate_heartbeat_and_stop) {
       sender.beat();
     }
     auto sent = rec.take();
-    CHECK(sent.size() >= 0.75 * pace.count());  // 1.2 s × 20 Hz = 24, 한가한 컴퓨터에서
+    CHECK(keeps_pace(sent.size(), pace));  // 1.2 s × 20 Hz = 24, 한가한 컴퓨터에서
     double worst = 0;
     for (std::size_t i = 1; i < sent.size(); ++i) worst = std::max(worst, std::chrono::duration<double>(sent[i].first - sent[i - 1].first).count());
     CHECK(worst < 0.2);
@@ -148,10 +172,10 @@ TEST(teleop_sender_keeps_its_rate_when_sending_is_slow) {
                         rec.add(c);
                       },
                       TeleopSender::Options{.hz = 20.0, .heartbeat_sec = 5.0, .stop_repeats = 3});
-  const Pace pace;
+  const Pace pace(30ms);
   std::this_thread::sleep_for(1200ms);
   const auto sent = rec.take().size();
-  CHECK(sent >= 0.75 * pace.count() && sent <= 25);  // 1.2 s × 20 Hz = 24, 보내는 30 ms 가 주기에 더해지면 15
+  CHECK(keeps_pace(sent, pace) && sent <= 25);  // 1.2 s × 20 Hz = 24, 보내는 30 ms 가 주기에 더해지면 15
 }
 
 TEST(teleop_sender_after_a_blocked_send_sends_no_backlog_and_stops_at_once) {
@@ -168,9 +192,10 @@ TEST(teleop_sender_after_a_blocked_send_sends_no_backlog_and_stops_at_once) {
   std::this_thread::sleep_for(200ms);
   rec.take();
   block = true;
+  const Pace pace;
   std::this_thread::sleep_for(800ms);
   auto sent = rec.take();
-  CHECK(sent.size() >= 5);
+  CHECK(sent.size() >= 0.3 * pace.count());  // 16 가운데 막힌 여섯은 버린다
   for (std::size_t i = 2; i < sent.size(); ++i) CHECK(sent[i].first - sent[i - 2].first > 40ms);  // 붙어 나가는 것은 막혔던 것 + 지금 것 둘까지
   // ② 막힌 동안 놓으면: 막혔던 것 하나 뒤로는 옛 속도가 없고 정지가 바로 나간다
   block = true;
