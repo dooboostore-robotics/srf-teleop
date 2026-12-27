@@ -15,7 +15,7 @@ translation:
   "srf-teleop.teleop.speed": "speed"
   "srf-teleop.teleop.speed_m_s_rad_s": "Speed %s m/s · %s rad/s"
   "srf-teleop.teleop.stop": "STOP"
-  "srf-teleop.teleop.stop_all_every_connected_robot": "Stop all (every connected robot)"
+  "srf-teleop.teleop.stop_all_every_connected_robot": "Stop all (every connected app)"
   "srf-teleop.teleop.turn": "turn"
   "srf-teleop.teleop.up": "up"
   "srf-teleop.teleop.up_i": "⇡ Up (I)"

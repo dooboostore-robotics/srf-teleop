@@ -15,7 +15,7 @@ translation:
   "srf-teleop.teleop.speed": "속도"
   "srf-teleop.teleop.speed_m_s_rad_s": "속도 %s m/s · %s rad/s"
   "srf-teleop.teleop.stop": "정지"
-  "srf-teleop.teleop.stop_all_every_connected_robot": "전체 정지 (붙은 모든 로봇)"
+  "srf-teleop.teleop.stop_all_every_connected_robot": "전체 정지 (붙은 모든 앱)"
   "srf-teleop.teleop.turn": "회전"
   "srf-teleop.teleop.up": "위아래"
   "srf-teleop.teleop.up_i": "⇡ 위 (I)"
