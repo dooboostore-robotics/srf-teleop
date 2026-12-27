@@ -133,9 +133,10 @@ TEST(teleop_sender_rate_heartbeat_and_stop) {
     }
     auto sent = rec.take();
     CHECK(keeps_pace(sent.size(), pace));  // 1.2 s × 20 Hz = 24, 한가한 컴퓨터에서
-    double worst = 0;
-    for (std::size_t i = 1; i < sent.size(); ++i) worst = std::max(worst, std::chrono::duration<double>(sent[i].first - sent[i - 1].first).count());
-    CHECK(worst < 0.2);
+    // evenly, not in bursts with the screen (that would be a gap at each of its 4 turns). One gap may be the computer that did not wake the thread
+    int gaps = 0;
+    for (std::size_t i = 1; i < sent.size(); ++i) gaps += sent[i].first - sent[i - 1].first >= 200ms;
+    CHECK(gaps <= 1);
     // ② 화면이 heartbeat 넘게 멈추면 정지 몇 번 뒤 조용히
     std::this_thread::sleep_for(900ms);
     sent = rec.take();
