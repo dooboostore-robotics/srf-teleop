@@ -13,7 +13,11 @@ const put = (from, to) => writeFileSync(to, readFileSync(from, 'utf8').replaceAl
 put(join(dirname(process.argv[2]), '../i18n.js'), join(www, 'i18n.js'));
 writeFileSync(join(www, 'package.json'), '{"type":"module"}');
 put(process.argv[2], join(folder, 'util.js'));
-put(new URL('../../artifacts/viz/web/srf_teleop.js', import.meta.url), join(www, 'srf_teleop.js'));
+const built = new URL('../../artifacts/viz/web/srf_teleop.js', import.meta.url);
+put(built, join(www, 'srf_teleop.js'));
+// 요소 (<srf-teleop>) 는 여기서 흉내 낸다: SWC 는 부르지 않으니 이름만 있으면 된다. 진짜 요소는 브라우저에서 본다
+const names = readFileSync(built, 'utf8').match(/import\{([^}]*)\}from"\/swc\.js"/)[1].split(',').map((name) => name.split(' as ')[0].trim());
+writeFileSync(join(www, 'swc.js'), names.map((name) => `export const ${name} = null;`).join('\n'));
 
 const texts = readFileSync(new URL('../../artifacts/lang/default.yaml', import.meta.url), 'utf8').matchAll(/^  (".*?"): (".*")$/gm);  // 게이트웨이가 주는 글
 globalThis.fetch = async () => ({ json: async () => ({ en: Object.fromEntries([...texts].map((row) => [JSON.parse(row[1]), JSON.parse(row[2])])) }) });
@@ -22,13 +26,13 @@ class Element extends EventTarget {
   style = {};
   children = [];
   append(...nodes) { this.children.push(...nodes); }
-  replaceChildren(...nodes) { this.children = nodes; }
-  remove() {}
+  show(...speed) { this.shown = speed; }
+  several() {}
 }
 globalThis.HTMLInputElement = class extends Element {};
 globalThis.HTMLSelectElement = class extends Element {};
 globalThis.HTMLTextAreaElement = class extends Element {};
-globalThis.window = new EventTarget();
+globalThis.window = Object.assign(new EventTarget(), { customElements: { get: () => Element } });
 globalThis.document = Object.assign(new EventTarget(), { hidden: false, createElement: (tag) => (tag === 'input' ? new HTMLInputElement() : new Element()) });
 
 const sent = [];
@@ -99,6 +103,23 @@ key('keydown', 'w');
 await wait(80);
 assert.equal(take().at(-1).linear, 1.0);
 key('keyup', 'w');
-assert.equal(panels[1].children[0].children[1].children[0].value, '1');
+assert.deepEqual(panels[1].children[0].shown, [1, 1.8]);
+take();
+
+// 단추: 누르는 동안 되풀이하고, 떼거나 · 밖에서 떼거나 · 창을 떠나거나 · 대상이 바뀌면 선다. 누르지 않았으면 아무것도 안 보낸다
+const [panel] = panels[0].children;
+const leaving = { blur: () => window.dispatchEvent(new Event('blur')), up: () => window.dispatchEvent(new Event('pointerup')), cancel: () => window.dispatchEvent(new Event('pointercancel')), targets: () => window.dispatchEvent(new Event('app-targets')), release: () => panel.release(), stop: () => panel.stop() };
+for (const [name, leave] of Object.entries(leaving)) {
+  panel.press(0.1, 0.2, 0.3, 0.4);
+  await wait(130);
+  got = take();
+  assert.ok(got.length >= 2 && got.every((t) => t.linear === 0.1 && t.angular === 0.2 && t.lateral === 0.3 && t.vertical === 0.4), name);
+  leave();
+  assert.deepEqual(take(), [still], name);
+  await wait(120);
+  assert.deepEqual(take(), [], name);
+}
+panel.release();
+assert.deepEqual(take(), []);
 rmSync(www, { recursive: true });
 process.exit();  // 패널의 1 초 타이머가 node 를 붙든다
