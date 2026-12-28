@@ -5,11 +5,11 @@
 
 namespace srf_teleop::viz {
 
-TeleopWebPlugin::TeleopWebPlugin() : VizWebPlugin({"teleop", srf_viz::i18n::english("srf-teleop.common.teleop"), "/plugins/teleop.js"}) {}
+TeleopWebPlugin::TeleopWebPlugin() : VizWebPlugin({"teleop", srf_viz::i18n::english("srf-teleop.common.teleop"), "/srf_teleop.js"}) {}
 
 void TeleopWebPlugin::configure(srf_viz::web::VizWebHost& host) { host.add_www(SRF_TELEOP_VIZ_WEB_WWW); }
 
-TeleopDroneWebPlugin::TeleopDroneWebPlugin() : VizWebPlugin({"teleop_drone", srf_viz::i18n::english("srf-teleop.common.teleop_drone"), "/plugins/teleop_drone.js"}) {}
+TeleopDroneWebPlugin::TeleopDroneWebPlugin() : VizWebPlugin({"teleop_drone", srf_viz::i18n::english("srf-teleop.common.teleop_drone"), "/srf_teleop.js"}) {}
 
 void TeleopDroneWebPlugin::configure(srf_viz::web::VizWebHost& host) { host.add_www(SRF_TELEOP_VIZ_WEB_WWW); }
 

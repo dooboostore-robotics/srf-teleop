@@ -25,7 +25,7 @@ flowchart LR
 | Part | Code | What it does |
 |---|---|---|
 | node | `src/nodes/leader_follower_node.cpp` | `tick` every 10 ms: `tick_arm` limits and sends the joints, `tick_base` the wheels; `trouble` says why the leader cannot be followed |
-| web plugin | `viz/web/www/plugins/teleop.js`, `teleop_drone.js` | Panel, keyboard and speeds in the browser; `srf_teleop_web_plugins.cpp` only registers the files |
+| web plugin | `viz/web/index.ts` → `artifacts/viz/web/srf_teleop.js` | Panel, keyboard and speeds in the browser; `srf_teleop_web_plugins.cpp` only registers the file, the same one for both panels |
 | Qt plugin | `viz/qt/teleop_plugin.cpp` | The same panel and keys for the Qt viewer |
 | terminal plugin | `viz/tui/teleop_plugin.cpp`, `teleop_dialog.cpp` | Main menu line and window |
 | terminal model | `viz/core/` | `TeleopModel` (key → direction and speed), `GroundProfile` · `DroneProfile` (which keys, which limits), `TeleopSender` (repeats the command), `TeleopChannel` (sends it to the targets) |

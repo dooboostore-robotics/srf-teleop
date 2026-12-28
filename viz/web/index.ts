@@ -1,27 +1,31 @@
-import { t } from '../i18n.js';
-import { button, buttonRow, row } from './util.js';
+import { t } from 'srf-viz/i18n';
+import { button, buttonRow, row } from 'srf-viz/util';
 
 // 앞뒤 (linear.x) · 회전 (angular.z) · 옆 (linear.y, U/O) · 위아래 (linear.z, I/K) — 바퀴 로봇은 옆 · 위아래를 무시하니 늘 둔다.
-// 드론 (teleop_drone.js) 은 같은 패널에 속도 한계만 1.0 m/s 로 올린다
-export function init(host) { buildTeleop(host, t('srf-teleop.common.teleop'), false); }
+// 드론 (teleop_drone) 은 같은 패널에 속도 한계만 1.0 m/s 로 올린다
+type TeleopHost = {
+  /** to = 꼬리표들, 없으면 대상 모두에게 */
+  sendTwist(topic: 'cmd_vel_teleop', linear: number, angular: number, lateral?: number, vertical?: number, to?: string[]): boolean;
+  addHint(text: SrfViz.Said): void;
+} & SrfViz.Host;
 
-// 슬라이더와 키보드 WASD가 같은 속도를 쓰도록 공유한다 (teleop 과 teleop_drone 을 함께 넣어도 모듈은 하나다).
+// 슬라이더와 키보드 WASD가 같은 속도를 쓰도록 공유한다 (teleop 과 teleop_drone 을 함께 넣어도 모듈은 하나다: C++ 의 주소가 같아야 한다).
 const speeds = { linear: 0.18, angular: 0.8 };
 let maxLinear = 0.30;  // 터틀봇 한계 — 드론은 1.0 m/s 까지
-const speedListeners = [];  // 키보드 Q/Z 로 속도가 바뀌면 부른다 (패널이 슬라이더를 맞춘다)
+const speedListeners: ((linear: number, angular: number) => void)[] = [];  // 키보드 Q/Z 로 속도가 바뀌면 부른다 (패널이 슬라이더를 맞춘다)
 let keyboardReady = false;
 
-function setSpeed(linear, angular) {
+function setSpeed(linear: number, angular: number) {
   speeds.linear = Math.min(maxLinear, Math.max(0.03, linear));
   speeds.angular = Math.min(1.8, Math.max(0.2, angular));
 }
 
-function bindKeyboard(host) {
+function bindKeyboard(host: TeleopHost) {
   if (keyboardReady) return;
   keyboardReady = true;
   host.addHint(t('srf-teleop.teleop.wasd_teleop'));
-  const keys = new Set();
-  let timer = null;
+  const keys = new Set<string>();
+  let timer: number | null = null;
   function send() {
     let linear = 0;
     let angular = 0;
@@ -72,7 +76,7 @@ function bindKeyboard(host) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) release(); });  // 가려진 탭이 키를 누른 채 남아 로봇을 계속 몰지 않게
 }
 
-export function buildTeleop(host, title, drone) {
+function buildTeleop(host: TeleopHost, title: SrfViz.Said, drone: boolean) {
   if (drone) maxLinear = 1.0;
   bindKeyboard(host);
   // 대상 모두에게 (헤더 왼쪽 대상 고르기 — 이 패널이 따로 고르지 않는다). 로봇 한 대 ws 는 지금까지처럼
@@ -118,14 +122,14 @@ export function buildTeleop(host, title, drone) {
   syncSpeed();
 
   const buttons = buttonRow(body);
-  let timer = null;
+  let timer: number | null = null;
   let linear = 0;
   let angular = 0;
   let lateral = 0;
   let vertical = 0;
 
   function send() { host.sendTwist('cmd_vel_teleop', linear, angular, lateral, vertical); }
-  function start(nextLinear, nextAngular, nextLateral = 0, nextVertical = 0) {
+  function start(nextLinear: number, nextAngular: number, nextLateral = 0, nextVertical = 0) {
     linear = nextLinear;
     angular = nextAngular;
     lateral = nextLateral;
@@ -158,7 +162,7 @@ export function buildTeleop(host, title, drone) {
   back.remove();
   body.append(forward, layout, back);
 
-  function bind(node, linearValue, angularValue, lateralValue = () => 0, verticalValue = () => 0) {
+  function bind(node: HTMLElement, linearValue: () => number, angularValue: () => number, lateralValue = () => 0, verticalValue = () => 0) {
     node.addEventListener('pointerdown', (event) => {
       event.preventDefault();
       node.setPointerCapture(event.pointerId);
@@ -210,3 +214,8 @@ export function buildTeleop(host, title, drone) {
     if (document.hidden) release();
   });
 }
+
+export const plugins = {
+  teleop(host: TeleopHost) { buildTeleop(host, t('srf-teleop.common.teleop'), false); },
+  teleop_drone(host: TeleopHost) { buildTeleop(host, t('srf-teleop.common.teleop_drone'), true); },
+};

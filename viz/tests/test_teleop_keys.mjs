@@ -1,11 +1,11 @@
-// 웹 텔레옵 (www/plugins/teleop.js) 의 키 → 명령: node test_teleop_keys.mjs <srf-viz>/artifacts/web/dist/plugins/util.js
+// 웹 텔레옵 (web/index.ts → artifacts/viz/web/srf_teleop.js) 의 키 → 명령: node test_teleop_keys.mjs <srf-viz>/artifacts/web/dist/plugins/util.js
 import assert from 'node:assert/strict';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-// 브라우저처럼 www/plugins 에 같이 있다 (서로 '/i18n.js' 처럼 부른다: node 에는 사이트 뿌리가 없어 이 폴더의 주소로 바꾼다)
+// 브라우저처럼 한 뿌리 아래 있다 ('/i18n.js' 처럼 부른다: node 에는 사이트 뿌리가 없어 이 폴더의 주소로 바꾼다)
 const www = mkdtempSync(join(tmpdir(), 'teleop-'));
 const folder = join(www, 'plugins');
 mkdirSync(folder);
@@ -13,7 +13,7 @@ const put = (from, to) => writeFileSync(to, readFileSync(from, 'utf8').replaceAl
 put(join(dirname(process.argv[2]), '../i18n.js'), join(www, 'i18n.js'));
 writeFileSync(join(www, 'package.json'), '{"type":"module"}');
 put(process.argv[2], join(folder, 'util.js'));
-for (const name of ['teleop.js', 'teleop_drone.js']) copyFileSync(new URL(`../web/www/plugins/${name}`, import.meta.url), join(folder, name));
+put(new URL('../../artifacts/viz/web/srf_teleop.js', import.meta.url), join(www, 'srf_teleop.js'));
 
 const texts = readFileSync(new URL('../../artifacts/lang/default.yaml', import.meta.url), 'utf8').matchAll(/^  (".*?"): (".*")$/gm);  // 게이트웨이가 주는 글
 globalThis.fetch = async () => ({ json: async () => ({ en: Object.fromEntries([...texts].map((row) => [JSON.parse(row[1]), JSON.parse(row[2])])) }) });
@@ -50,7 +50,8 @@ const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 const take = () => sent.splice(0);
 const still = { topic: 'cmd_vel_teleop', linear: 0, angular: 0, lateral: 0, vertical: 0 };
 
-(await import(join(folder, 'teleop.js'))).init(host);
+const { plugins } = await import(join(www, 'srf_teleop.js'));
+plugins.teleop(host);
 assert.deepEqual(hints, ['WASD teleop']);
 
 // 누르는 동안 되풀이해 보내고, 놓으면 0 을 한 번 보내고 조용하다
@@ -80,7 +81,7 @@ await wait(80);
 assert.deepEqual(take(), []);
 
 // 드론: 옆 · 위아래. 드론 패널을 함께 넣어도 키는 한 번만 묶인다 (두 배로 보내지 않는다)
-(await import(join(folder, 'teleop_drone.js'))).init(host);
+plugins.teleop_drone(host);
 assert.deepEqual(hints, ['WASD teleop']);
 key('keydown', 'u');
 key('keydown', 'k');

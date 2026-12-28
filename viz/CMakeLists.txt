@@ -27,8 +27,9 @@ if(TARGET srf_viz::web AND NOT TARGET srf_teleop_viz_web)
   add_library(srf_teleop::viz_web ALIAS srf_teleop_viz_web)
   target_include_directories(srf_teleop_viz_web PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/web)
   target_link_libraries(srf_teleop_viz_web PUBLIC srf_viz::web)
-  target_compile_definitions(srf_teleop_viz_web PRIVATE SRF_TELEOP_VIZ_WEB_WWW="${CMAKE_CURRENT_SOURCE_DIR}/web/www")
+  target_compile_definitions(srf_teleop_viz_web PRIVATE SRF_TELEOP_VIZ_WEB_WWW="${CMAKE_CURRENT_SOURCE_DIR}/../artifacts/viz/web")
   target_compile_options(srf_teleop_viz_web PRIVATE -Wall -Wextra -Wpedantic)
+  srf_viz_web_library(srf_teleop_viz_web)  # web/*.ts → ../artifacts/viz/web/srf_teleop.js
 endif()
 
 if(TARGET srf_viz::tui AND NOT TARGET srf_teleop_viz_tui)
@@ -56,7 +57,7 @@ if(SRF_TELEOP_BUILD_TESTS AND TARGET srf_viz::core)
     srf_teleop_viz_test(srf_teleop_viz_qt_tests tests/test_teleop_qt.cpp)
     target_link_libraries(srf_teleop_viz_qt_tests PRIVATE srf_teleop::viz_qt)
   endif()
-  find_program(NODE_EXECUTABLE node)  # 웹 텔레옵의 키 (teleop.js). node 가 없으면 건너뛴다
+  find_program(NODE_EXECUTABLE node)  # 웹 텔레옵의 키 (srf_teleop.js). node 가 없으면 건너뛴다
   if(NODE_EXECUTABLE AND NOT TEST srf_teleop_keys_js)
     add_test(NAME srf_teleop_keys_js COMMAND ${NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_teleop_keys.mjs ${_srf_teleop_viz_dir}/artifacts/web/dist/plugins/util.js)
   endif()
