@@ -1,4 +1,4 @@
-// 웹 텔레옵 (web/index.ts → artifacts/viz/web/srf_teleop.js) 의 키 → 명령: node test_teleop_keys.mjs <srf-viz>/artifacts/web/dist/plugins/util.js
+// 웹 텔레옵 (web/index.ts → artifacts/viz/web/srf_teleop.js) 의 키 → 명령: node test_teleop_keys.mjs <srf-viz>/artifacts/web/plugins/util.js
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
