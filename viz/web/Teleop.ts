@@ -96,6 +96,7 @@ export default (w: Window) => {
     @eventInputDelegateLight('input')
     onSpeed() {
       const linear = Number(this.linear!.value), angular = Number(this.angular!.value);
+      this.now = [linear, angular];
       this.write(linear, angular);
       this.speed(linear, angular);
     }

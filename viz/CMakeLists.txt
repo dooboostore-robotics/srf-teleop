@@ -61,4 +61,8 @@ if(SRF_TELEOP_BUILD_TESTS AND TARGET srf_viz::core)
   if(NODE_EXECUTABLE AND NOT TEST srf_teleop_keys_js)
     add_test(NAME srf_teleop_keys_js COMMAND ${NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_teleop_keys.mjs ${_srf_teleop_viz_dir}/artifacts/web/dist/plugins/util.js)
   endif()
+  if(NODE_EXECUTABLE AND TARGET srf_viz_web AND NOT TEST srf_teleop_web)  # 진짜 Chrome 으로: 없으면 건너뛴다
+    add_test(NAME srf_teleop_web COMMAND ${NODE_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_teleop_web.mjs $<TARGET_FILE:srf_viz_web> ${_srf_teleop_viz_dir})
+    set_tests_properties(srf_teleop_web PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
+  endif()
 endif()

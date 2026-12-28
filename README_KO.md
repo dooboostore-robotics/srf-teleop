@@ -70,7 +70,7 @@ cmake --build build -j 4
 ctest --test-dir build --output-on-failure      # srf_teleop_tests
 ```
 
-뷰어 플러그인까지 빌드하고 시험하려면 `-DSRF_VIZ_DIR=../srf-viz`를 더한다.
+뷰어 플러그인까지 빌드하고 시험하려면 `-DSRF_VIZ_DIR=../srf-viz`를 더한다 (`srf_teleop_web` 은 진짜 Chrome 으로 패널을 움직여 본다. Chrome 이 없으면 건너뛴다).
 
 내 프로젝트에서는 srf-engine (과 뷰어를 쓰면 srf-viz) 다음에:
 

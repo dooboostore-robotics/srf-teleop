@@ -70,7 +70,7 @@ cmake --build build -j 4
 ctest --test-dir build --output-on-failure      # srf_teleop_tests
 ```
 
-Add `-DSRF_VIZ_DIR=../srf-viz` to build and test the viewer plugins too.
+Add `-DSRF_VIZ_DIR=../srf-viz` to build and test the viewer plugins too (`srf_teleop_web` drives the panel in a real Chrome; without Chrome it is skipped).
 
 In your project, after srf-engine (and srf-viz, if you use a viewer):
 
