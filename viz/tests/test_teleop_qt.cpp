@@ -69,8 +69,7 @@ TEST(qt_keys_drive_from_both_views_and_stop_on_release) {
     CHECK(!got.empty() && still(got.back()));
     CHECK(f.run(200).empty());  // 멈춘 뒤에는 조용하다 (0 이 주행을 막지 않게)
   }
-  CHECK(f.window.statusBar()->currentMessage().startsWith("W/A/S/D: teleop"));
-  CHECK(f.window.findChild<QLabel*>("keyHelp")->text().startsWith("W/A/S/D teleop"));
+  for (const auto* hint : f.window.findChildren<QLabel*>("hint")) CHECK(hint->text().endsWith(QObject::tr("srf-teleop.teleop.wasd_teleop")));
 }
 
 TEST(qt_losing_focus_or_changing_tab_while_a_key_is_held_stops) {

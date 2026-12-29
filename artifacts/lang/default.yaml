@@ -19,8 +19,6 @@ translation:
   "srf-teleop.teleop.turn": "turn"
   "srf-teleop.teleop.up": "up"
   "srf-teleop.teleop.up_i": "⇡ Up (I)"
-  "srf-teleop.teleop.w_a_s_d_teleop": "W/A/S/D: teleop   U/O · I/K: side, up, down (drone)   Q/Z: speed   "
-  "srf-teleop.teleop.w_a_s_d_teleop_2": "W/A/S/D teleop · Q/Z speed · "
   "srf-teleop.teleop.wasd_teleop": "WASD teleop"
   "srf-teleop.teleop_channel.this_app": "this app"
   "srf-teleop.teleop_dialog_model.arrows_s_space_stop_speed": " · arrows · s/space stop · -/= speed · t targets · Esc end"

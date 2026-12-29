@@ -15,7 +15,6 @@
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QSlider>
-#include <QStatusBar>
 #include <QTabWidget>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -53,16 +52,11 @@ void TeleopPlugin::initialize(srf_viz::qt::VizHost& host) {
     return;
   }
   host_ = &host;
-  // 키 안내: 아래 상태 줄 · 왼쪽 패널의 안내 글 앞에 붙인다
-  srf_viz::qt::on_language(this, [bar = host.window().statusBar()] { bar->showMessage(QObject::tr("srf-teleop.teleop.w_a_s_d_teleop") + bar->currentMessage()); });  // 창이 먼저 제 글을 다시 쓴다
-  if (auto* help = host.window().findChild<QLabel*>("keyHelp")) {
-    const QString own = help->property(srf_viz::qt::kSaid).toMap()["text"].toStringList().value(0);
-    srf_viz::qt::on_language(help, [help, own] { help->setText(QObject::tr("srf-teleop.teleop.w_a_s_d_teleop_2") + QObject::tr(own.toUtf8())); });
-  }
+  host.add_hint(srf_viz::i18n::tr_later("srf-teleop.teleop.wasd_teleop"));
   hud_ = new QLabel("teleop x1.00", &host.scene());
   hud_->setAttribute(Qt::WA_TransparentForMouseEvents);
   hud_->setStyleSheet("background: rgba(8,10,14,175); color: #e1e6f0; font: 11px monospace; padding: 3px 8px;");
-  hud_->move(10, 101);  // 3D 화면의 상태 글 상자 바로 아래
+  hud_->move(10, 10);
   hud_->adjustSize();
 
   dock_ = new QDockWidget("Teleop", &host.window());

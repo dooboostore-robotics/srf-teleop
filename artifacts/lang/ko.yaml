@@ -19,8 +19,6 @@ translation:
   "srf-teleop.teleop.turn": "회전"
   "srf-teleop.teleop.up": "위아래"
   "srf-teleop.teleop.up_i": "⇡ 위 (I)"
-  "srf-teleop.teleop.w_a_s_d_teleop": "W/A/S/D: 텔레옵   U/O · I/K: 옆 · 위아래 (드론)   Q/Z: 속도   "
-  "srf-teleop.teleop.w_a_s_d_teleop_2": "W/A/S/D 텔레옵 · Q/Z 속도 · "
   "srf-teleop.teleop.wasd_teleop": "WASD 텔레옵"
   "srf-teleop.teleop_channel.this_app": "이 앱"
   "srf-teleop.teleop_dialog_model.arrows_s_space_stop_speed": " · 방향키 · s/space 정지 · -/= 속도 · t 대상 고르기 · Esc 끝"
