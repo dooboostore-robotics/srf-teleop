@@ -46,9 +46,9 @@ TEST(tui_teleop_dialog_drives_and_stops_on_close) {
     app.install(std::make_unique<TeleopTuiPlugin>(std::make_unique<GroundProfile>(), "d"));
     app.install(std::make_unique<TeleopTuiPlugin>(std::make_unique<DroneProfile>(), "u"));
     tui::TuiDriver drive(app, 100, 30);
-    CHECK(drive.shows("d Drive (wheels)"));
-    CHECK(drive.shows("u Drive (drone)"));
-    drive.press("d");  // 탭 글자 = 바로 창
+    CHECK(drive.shows("Drive (wheels)"));
+    CHECK(drive.shows("Drive (drone)"));
+    drive.open_tab("d");
     CHECK(drive.shows("Drive (wheels) → cmd_vel_teleop"));
     CHECK(!drive.shows("up"));
     CHECK(drive.shows("→ this app"));
@@ -81,7 +81,7 @@ TEST(tui_teleop_drone_sends_all_axes) {
   tui::App app(context, {.title = "t"});
   app.install(std::make_unique<TeleopTuiPlugin>(std::make_unique<DroneProfile>(), "u"));
   tui::TuiDriver drive(app, 100, 30);
-  drive.press("u");
+  drive.open_tab("u");
   CHECK(drive.shows("Drive (drone) → cmd_vel_teleop"));
   CHECK(drive.shows("up"));
   drive.press("w").press("u").press("i");
