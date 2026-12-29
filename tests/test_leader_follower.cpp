@@ -10,7 +10,7 @@
 #include <vector>
 
 #include "srf_engine/context.hpp"
-#include "srf_engine/time/time.hpp"
+#include "srf_engine/time/simulated_time_source.hpp"
 #include "srf_teleop/nodes/leader_follower_node.hpp"
 #include "test_framework.hpp"
 
