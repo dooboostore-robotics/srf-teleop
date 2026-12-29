@@ -53,11 +53,6 @@ void TeleopPlugin::initialize(srf_viz::qt::VizHost& host) {
   }
   host_ = &host;
   host.add_hint(srf_viz::i18n::tr_later("srf-teleop.teleop.wasd_teleop"));
-  hud_ = new QLabel("teleop x1.00", &host.scene());
-  hud_->setAttribute(Qt::WA_TransparentForMouseEvents);
-  hud_->setStyleSheet("background: rgba(8,10,14,175); color: #e1e6f0; font: 11px monospace; padding: 3px 8px;");
-  hud_->move(10, 10);
-  hud_->adjustSize();
 
   dock_ = new QDockWidget("Teleop", &host.window());
   dock_->setObjectName("teleopDock");
@@ -199,7 +194,6 @@ void TeleopPlugin::set_scale(double scale) {
   const QSignalBlocker blocker(speed_);
   speed_->setValue(static_cast<int>(std::lround(scale_ * 100.0)));
   speed_label_->setText(QString("%1 m/s").arg(0.26 * scale_, 0, 'f', 2));
-  hud_->setText(QString("teleop x%1").arg(scale_, 0, 'f', 2));
 }
 
 void TeleopPlugin::publish_keys() {

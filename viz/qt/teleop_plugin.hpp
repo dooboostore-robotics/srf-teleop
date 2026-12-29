@@ -41,7 +41,6 @@ class TeleopPlugin final : public QObject, public srf_viz::qt::VizPlugin {
   QDockWidget* dock_ = nullptr;
   QSlider* speed_ = nullptr;
   QLabel* speed_label_ = nullptr;
-  QLabel* hud_ = nullptr;  // 3D 화면 왼쪽 위 "teleop x1.00"
   QTimer* pad_timer_ = nullptr;
   QTimer* robots_timer_ = nullptr;
   QPushButton* stop_all_ = nullptr;

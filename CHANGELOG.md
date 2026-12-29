@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Qt: no text "teleop x1.00" in the 3D view, it lay over the position of the robot. The speed is in the panel, as in the web.
 - Qt: the keys `W A S D` are named in the line at the bottom of the views, as in the web, not in the status bar.
 - The web plugins are written in TypeScript with SWC (`viz/web/front/*.ts`) and built into one file, `artifacts/viz/web/srf_teleop.js`, served as `/srf_teleop.js` (was `/plugins/teleop.js` and `/plugins/teleop_drone.js`). They look and work as before, and need a srf-viz that serves `/swc.js`.
 - The texts of the viewer plugins are in `artifacts/lang/`, one file per language, and shown in the language of the viewer (see "Texts in other languages" of srf-engine).
