@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Terminal: `TeleopChannel` drives through `core::DriveChannel` of srf-viz, as the Qt viewer. A command that was under way when a robot is left out of the targets no longer comes after its stop. Needs the srf-viz that has it.
 - Web: the panels are classes, one a file, given as `export default` (`SrfViz.PluginDefinition` of srf-viz), and the element is `<srf-teleop-panel>` (was `<srf-teleop>`). They look and send as before.
 - Qt: no text "teleop x1.00" in the 3D view, it lay over the position of the robot. The speed is in the panel, as in the web.
 - Qt: the keys `W A S D` are named in the line at the bottom of the views, as in the web, not in the status bar.
