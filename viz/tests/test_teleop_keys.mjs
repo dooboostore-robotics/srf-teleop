@@ -46,7 +46,7 @@ const host = {
   addHint: (text) => hints.push(text.in.en)  /* a text of the viewer: one sentence per language */,
   toast() {},
   apps: () => [],
-  sendTwist: (topic, linear, angular, lateral = 0, vertical = 0) => sent.push({ topic, linear, angular, lateral, vertical }),
+  publishTwistToTargets: (topic, linear, angular, lateral = 0, vertical = 0) => sent.push({ topic, linear, angular, lateral, vertical }),
 };
 const key = (type, name, target = window, more = {}) => {
   const event = new Event(type, { cancelable: true });
@@ -160,7 +160,7 @@ panel.release();
 assert.deepEqual(take(), []);
 // 전체 정지: 대상이 아니어도 붙은 모두에게 0 을 한 번
 host.apps = () => [{ origin: 'a#1' }, { origin: 'b#2' }];
-host.sendTwist = (...all) => sent.push(all);
+host.publishTwistToTargets = (...all) => sent.push(all);
 panel.stopAll();
 assert.deepEqual(take(), [['cmd_vel_teleop', 0, 0, 0, 0, ['a#1', 'b#2']]]);
 rmSync(www, { recursive: true });

@@ -30,7 +30,7 @@ const key = async (name) => {
 };
 try {
   await wait("Boolean(srfViz.host.targets().length && document.querySelector('srf-teleop-panel input'))");  // 대상이 정해질 때 몰던 것을 세운다: 그 뒤부터 잰다
-  await evaluate("globalThis.sent = []; srfViz.host.sendTwist = (topic, linear, angular) => sent.push([linear, angular]); 0");
+  await evaluate("globalThis.sent = []; srfViz.host.publishTwistToTargets = (topic, linear, angular) => sent.push([linear, angular]); 0");
   const same = async (linear, angular, when) => {
     assert.deepEqual(await speeds(), [linear, angular], when);
     for (const [hand, held] of [[() => press('forward'), [linear, 0]], [() => key('w'), [linear, 0]], [() => press('left'), [0, angular]], [() => key('a'), [0, angular]]]) assert.deepEqual(await hand(), [held, [[0, 0], 0]], when);

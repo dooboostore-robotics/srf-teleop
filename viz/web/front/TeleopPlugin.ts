@@ -23,7 +23,7 @@ export class TeleopPlugin implements SrfViz.PluginDefinition {
     panel.release = () => drive.release();
     panel.stop = () => { keys.release(); drive.stop(); };
     // 전체 정지: 대상과 상관없이 붙은 모든 로봇을 세운다 (로봇 여럿일 때만 보인다)
-    panel.stopAll = () => { keys.release(); drive.release(); host.sendTwist('cmd_vel_teleop', 0, 0, 0, 0, host.apps().map((app) => app.origin)); };
+    panel.stopAll = () => { keys.release(); drive.release(); host.publishTwistToTargets('cmd_vel_teleop', 0, 0, 0, 0, host.apps().map((app) => app.origin)); };
     // 대상이 바뀌면 몰던 것을 먼저 세운다 (빠진 로봇은 host 가 세운다). 탭이 가려져 있어도
     host.targetChanges.subscribe(() => { drive.release(); this.showStopAll(); });
     this.menu = {

@@ -55,14 +55,14 @@ export class DriveKeys {
     if (held.has('o')) lateral -= speed.linear;
     if (held.has('i')) vertical += speed.linear;
     if (held.has('k')) vertical -= speed.linear;
-    this.host.sendTwist('cmd_vel_teleop', linear, angular, lateral, vertical);
+    this.host.publishTwistToTargets('cmd_vel_teleop', linear, angular, lateral, vertical);
   }
 
   private stop() {
     if (!this.timer) return;  // 키로 몰던 중이 아니면 0 을 보내지 않는다 (teleop 0 이 0.5 s 동안 주행을 막는다)
     this.host.window.clearInterval(this.timer);
     this.timer = null;
-    this.host.sendTwist('cmd_vel_teleop', 0, 0);
+    this.host.publishTwistToTargets('cmd_vel_teleop', 0, 0);
   }
 
   /** 눌린 키를 모두 놓은 것으로 친다 */

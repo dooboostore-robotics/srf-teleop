@@ -17,7 +17,7 @@ export class HeldDrive {
   }
 
   start(...motion: Motion) {
-    const { window } = this.host, send = () => this.host.sendTwist('cmd_vel_teleop', ...motion);
+    const { window } = this.host, send = () => this.host.publishTwistToTargets('cmd_vel_teleop', ...motion);
     if (this.timer) window.clearInterval(this.timer);
     send();
     this.timer = window.setInterval(send, 50);
@@ -27,7 +27,7 @@ export class HeldDrive {
   stop() {
     if (this.timer) this.host.window.clearInterval(this.timer);
     this.timer = null;
-    this.host.sendTwist('cmd_vel_teleop', 0, 0);
+    this.host.publishTwistToTargets('cmd_vel_teleop', 0, 0);
   }
 
   /** 누르고 있던 게 아니면 0 을 보내지 않는다: 아무 데나 클릭할 때마다 teleop(twist_mux 우선순위 100) 0 이 나가 주행이 0.5 s 씩 멈췄다 */
