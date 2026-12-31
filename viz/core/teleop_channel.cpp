@@ -3,14 +3,14 @@
 #include <utility>
 
 #include "srf_engine/msgs.hpp"
-#include "srf_viz/core/bus.hpp"
 #include "srf_viz/core/i18n.hpp"
 #include "srf_viz/core/robots.hpp"
+#include "srf_viz/core/services/topic_service.hpp"
 
 namespace srf_teleop::viz {
 
-TeleopChannel::TeleopChannel(srf_viz::core::Bus& bus, srf_viz::core::Robots& robots, std::string topic)
-    : robots_(robots), robots_changed_(robots.changed.connect([this] { refresh(); })), drive_(bus.node(), robots, std::move(topic)) {
+TeleopChannel::TeleopChannel(srf_viz::core::TopicService& topics, srf_viz::core::Robots& robots, std::string topic)
+    : robots_(robots), robots_changed_(robots.changed.connect([this] { refresh(); })), drive_(topics.node(), robots, std::move(topic)) {
   refresh();
 }
 

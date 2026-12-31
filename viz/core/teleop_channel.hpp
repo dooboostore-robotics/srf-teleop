@@ -11,15 +11,15 @@
 #include "srf_viz/core/signal.hpp"
 
 namespace srf_viz::core {
-class Bus;
 class Robots;
+class TopicService;
 }  // namespace srf_viz::core
 
 namespace srf_teleop::viz {
 
 class TeleopChannel {
  public:
-  TeleopChannel(srf_viz::core::Bus& bus, srf_viz::core::Robots& robots, std::string topic = "cmd_vel_teleop");
+  TeleopChannel(srf_viz::core::TopicService& topics, srf_viz::core::Robots& robots, std::string topic = "cmd_vel_teleop");
   TeleopChannel(const TeleopChannel&) = delete;
   TeleopChannel& operator=(const TeleopChannel&) = delete;
 

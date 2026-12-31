@@ -9,7 +9,7 @@
 #include <vector>
 
 #include "srf_engine/context.hpp"
-#include "srf_viz/core/bus.hpp"
+#include "srf_viz/core/services/topic_service.hpp"
 #include "core/drone_profile.hpp"
 #include "core/teleop_channel.hpp"
 #include "core/teleop_dialog_model.hpp"
@@ -223,11 +223,12 @@ TEST(teleop_goes_to_every_target_and_stops_dropped_ones) {
   srf_engine::Context context;
   QueueDispatcher dispatcher;
   Robots robots(context, dispatcher);
-  Bus bus(context, dispatcher, robots);
+  Store store(context, dispatcher, robots);
+  TopicService topics(store);
   for (const char* name : {"robot1", "robot2", "d1"}) robots.seen(name);
   dispatcher.drain();
-  auto wheels = std::make_shared<TeleopChannel>(bus, robots);
-  auto drone = std::make_shared<TeleopChannel>(bus, robots);
+  auto wheels = std::make_shared<TeleopChannel>(topics, robots);
+  auto drone = std::make_shared<TeleopChannel>(topics, robots);
   CHECK(wheels->route_text() == "→ robot1");  // 처음 붙은 로봇 하나가 대상 + 기준
   robots.set_targeted("robot2", true);
   CHECK(wheels->route_text() == "→ robot1, robot2" && drone->route_text() == "→ robot1, robot2");  // 대상은 한 곳 (헤더) — 텔레옵마다 따로 없다
@@ -241,9 +242,10 @@ TEST(teleop_dialog_stops_when_the_targets_change) {
   srf_engine::Context context;
   QueueDispatcher dispatcher;
   Robots robots(context, dispatcher);
-  Bus bus(context, dispatcher, robots);
+  Store store(context, dispatcher, robots);
+  TopicService topics(store);
   auto model = std::make_shared<TeleopModel>(std::make_unique<GroundProfile>());
-  TeleopDialogModel dialog(model, std::make_shared<TeleopChannel>(bus, robots), {});
+  TeleopDialogModel dialog(model, std::make_shared<TeleopChannel>(topics, robots), {});
   const auto drives = [&] { return dialog.on_key(Key("w")), !model->command().still(); };
   CHECK(drives());
   robots.seen("robot1");  // the first one becomes the target by itself: it does not drive off
