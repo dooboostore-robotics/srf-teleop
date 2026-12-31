@@ -20,7 +20,9 @@ const names = readFileSync(built, 'utf8').match(/import\{([^}]*)\}from"\/swc\.js
 writeFileSync(join(www, 'swc.js'), names.map((name) => `export const ${name} = null;`).join('\n'));
 
 const texts = readFileSync(new URL('../../artifacts/lang/default.yaml', import.meta.url), 'utf8').matchAll(/^  (".*?"): (".*")$/gm);  // 게이트웨이가 주는 글
-globalThis.fetch = async () => ({ json: async () => ({ en: Object.fromEntries([...texts].map((row) => [JSON.parse(row[1]), JSON.parse(row[2])])) }) });
+const english = new Map([...texts].map((row) => [JSON.parse(row[1]), JSON.parse(row[2])]));
+const tr = (what) => what.in?.en ?? english.get(what) ?? what;
+const languageService = { t: (what) => ({ in: { en: typeof what === 'function' ? what(tr) : tr(what) } }), tr, say: (node) => node };  // the LanguageService of the page
 
 class Element extends EventTarget {
   style = {};
@@ -33,7 +35,7 @@ globalThis.HTMLInputElement = class extends Element {};
 globalThis.HTMLSelectElement = class extends Element {};
 globalThis.HTMLTextAreaElement = class extends Element {};
 globalThis.window = Object.assign(new EventTarget(), { customElements: { get: () => Element } });
-globalThis.document = Object.assign(new EventTarget(), { hidden: false, createElement: (tag) => (tag === 'input' ? new HTMLInputElement() : new Element()) });
+globalThis.document = Object.assign(new EventTarget(), { hidden: false, querySelector: () => ({ simpleApplication: { sim: () => languageService } }), createElement: (tag) => (tag === 'input' ? new HTMLInputElement() : new Element()) });
 
 const sent = [];
 const hints = [];
