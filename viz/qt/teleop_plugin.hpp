@@ -5,6 +5,7 @@
 #include <QSet>
 
 #include <string>
+#include <vector>
 
 #include "srf_viz/qt/viz_plugin.hpp"
 
@@ -36,6 +37,7 @@ class TeleopPlugin final : public QObject, public srf_viz::qt::VizPlugin {
   void set_scale(double scale);  // Q/Z · 슬라이더
   void publish_keys();
   void publish_pad();
+  void let_go();  // 눌린 키 · 단추를 모두 놓은 것으로 치고, 몰던 중이면 0 을 보낸다
 
   srf_viz::qt::VizHost* host_ = nullptr;
   QDockWidget* dock_ = nullptr;
@@ -44,6 +46,7 @@ class TeleopPlugin final : public QObject, public srf_viz::qt::VizPlugin {
   QTimer* pad_timer_ = nullptr;
   QTimer* robots_timer_ = nullptr;
   QPushButton* stop_all_ = nullptr;
+  std::vector<std::string> targets_;  // 지난번에 본 대상
   QSet<int> keys_;  // 누르고 있는 이동 키
   QHash<int, int> key_codes_;
   double scale_ = 1.0;

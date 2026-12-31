@@ -22,6 +22,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 #include "srf_viz/core/i18n.hpp"
 #include "srf_viz/qt/key_bindings.hpp"
@@ -96,8 +97,8 @@ void TeleopPlugin::initialize(srf_viz::qt::VizHost& host) {
   add_extra(srf_viz::i18n::tr_later("srf-teleop.teleop.down_k"), 128, 4, 1);
   layout->addLayout(pad);
   connect(stop, &QPushButton::clicked, this, [this] {
-    direction_ = 0;
-    publish_pad();
+    let_go();
+    host_->model().publish_cmd_vel(0.0, 0.0);  // 몰던 중이 아니어도 (웹과 같다)
   });
 
   auto* speed_row = new QHBoxLayout();
@@ -118,6 +119,7 @@ void TeleopPlugin::initialize(srf_viz::qt::VizHost& host) {
   stop_all_->setStyleSheet("QPushButton { background: #4a1d22; border-color: #8a3a42; }");
   layout->addWidget(stop_all_);
   connect(stop_all_, &QPushButton::clicked, this, [this] {
+    let_go();
     for (const auto& row : host_->model().robot_rows()) {
       host_->model().node().publish("cmd_vel_teleop", srf_engine::msgs::Twist{}, srf_engine::QOS_CMD_VEL, srf_engine::net::app_named(row.name));
     }
@@ -138,11 +140,7 @@ void TeleopPlugin::initialize(srf_viz::qt::VizHost& host) {
   host.add_dock(dock_, Qt::RightDockWidgetArea);
 
   connect(dock_, &QDockWidget::visibilityChanged, this, [this](bool visible) {
-    if (!visible) {
-      direction_ = 0;
-      key_codes_.clear();
-      publish_pad();
-    }
+    if (!visible) let_go();
   });
   // 가운데 탭 (3D · Map · 플러그인 탭) 을 바꾸면 누르던 키를 놓은 것으로 친다
   if (auto* tabs = host.window().findChild<QTabWidget*>("view-panel")) connect(tabs, &QTabWidget::currentChanged, this, [this] { keys_.clear(); });
@@ -150,18 +148,17 @@ void TeleopPlugin::initialize(srf_viz::qt::VizHost& host) {
     if (dock_ == nullptr) {
       return;
     }
-    const bool old_in_dock = old_focus != nullptr && (old_focus == dock_ || dock_->isAncestorOf(old_focus));
     const bool new_in_dock = new_focus != nullptr && (new_focus == dock_ || dock_->isAncestorOf(new_focus));
-    if (old_in_dock && !new_in_dock) {
-      keys_.clear();
-      key_codes_.clear();
-      direction_ = 0;
-      publish_pad();
-    }
+    if (old_focus != nullptr && !new_in_dock) let_go();  // 다른 창 · 글 칸으로 가면 어디에 있었든 키 놓음이 안 올 수 있다
   });
 
   pad_timer_ = new QTimer(this);
+  targets_ = host.model().targets();
   connect(pad_timer_, &QTimer::timeout, this, [this] {
+    if (auto now = host_->model().targets(); now != targets_) {  // 새 로봇이 누르고 있던 키로 곧바로 출발하지 않게. 새로 눌러야 간다
+      targets_ = std::move(now);
+      let_go();
+    }
     publish_keys();
     publish_pad();
   });
@@ -194,6 +191,15 @@ void TeleopPlugin::set_scale(double scale) {
   const QSignalBlocker blocker(speed_);
   speed_->setValue(static_cast<int>(std::lround(scale_ * 100.0)));
   speed_label_->setText(QString("%1 m/s").arg(0.26 * scale_, 0, 'f', 2));
+}
+
+void TeleopPlugin::let_go() {
+  if (host_ == nullptr) return;
+  keys_.clear();
+  key_codes_.clear();
+  direction_ = 0;
+  publish_keys();
+  publish_pad();
 }
 
 void TeleopPlugin::publish_keys() {

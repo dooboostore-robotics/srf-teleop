@@ -25,7 +25,7 @@ flowchart LR
 | 부품 | 코드 | 하는 일 |
 |---|---|---|
 | 노드 | `src/nodes/leader_follower_node.cpp` | 10 ms마다 `tick`: `tick_arm`은 관절 값을 제한해서 보내고 `tick_base`는 바퀴를 맡는다. `trouble`은 리더를 따라갈 수 없는 까닭을 말한다 |
-| 웹 플러그인 | `viz/web/front/*.ts` → `artifacts/viz/web/srf_teleop.js` | 브라우저의 패널, 키보드, 속도. `srf_teleop_web_plugins.cpp`는 파일을 등록만 한다. 두 패널이 같은 파일이다 |
+| 웹 플러그인 | `viz/web/front/*.ts` → `artifacts/viz/web/srf_teleop.js` | `DriveKeys`(키보드)와 `HeldDrive`(버튼)가 명령을 되풀이하고 멈춘다. `Speed`는 둘이 같이 쓰고, `TeleopPlugin`이 패널이다. `srf_teleop_web_plugins.cpp`는 파일을 등록만 한다. 두 패널이 같은 파일이다 |
 | Qt 플러그인 | `viz/qt/teleop_plugin.cpp` | Qt 뷰어용으로 같은 패널과 키 |
 | 터미널 플러그인 | `viz/tui/teleop_plugin.cpp`, `teleop_dialog.cpp` | 주 메뉴의 줄과 창 |
 | 터미널 모델 | `viz/core/` | `TeleopModel`(키 → 방향과 속도), `GroundProfile` · `DroneProfile`(어떤 키, 어떤 한도), `TeleopSender`(명령을 되풀이), `TeleopChannel`(대상들에게 보냄) |

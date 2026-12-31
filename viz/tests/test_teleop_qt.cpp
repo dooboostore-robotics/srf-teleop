@@ -2,10 +2,14 @@
 #include <QApplication>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QPushButton>
+#include <QSettings>
 #include <QStatusBar>
 #include <QTabWidget>
 
+#include <algorithm>
 #include <cstdlib>
+#include <functional>
 #include <mutex>
 #include <vector>
 
@@ -14,6 +18,7 @@
 #include "srf_engine/node.hpp"
 #include "srf_teleop_qt_plugins.hpp"
 #include "srf_viz/qt/map_view.hpp"
+#include "srf_viz/qt/viz_model.hpp"
 #include "srf_viz/qt/viz_window.hpp"
 #include "support/check.hpp"
 
@@ -79,16 +84,80 @@ TEST(qt_losing_focus_or_changing_tab_while_a_key_is_held_stops) {
     QFocusEvent out(QEvent::FocusOut);
     QApplication::sendEvent(&view, &out);
   };
-  for (int way = 0; way < 3; ++way) {
+  for (int way = 0; way < 4; ++way) {
     f.key(f.window.scene(), QEvent::KeyPress, Qt::Key_A);
     CHECK(f.run(150).size() >= 1);
     if (way == 0) leave_focus(f.window.scene());
     if (way == 1) leave_focus(f.window.map_view());
+    if (way == 3) emit qApp->focusChanged(f.window.centralWidget(), nullptr);  // to another window, from neither the views nor the panel
     if (way == 2) emit tabs->currentChanged(tabs->currentIndex());
     const auto got = f.run(250);
     CHECK(!got.empty() && still(got.back()));
     CHECK(f.run(150).empty());
   }
+}
+
+// Two robots attached over the network, the first is the target
+TEST(qt_stop_or_another_target_lets_go_of_a_held_key) {
+  const auto options = [](const std::string& name, const srf_engine::Context* server) {
+    srf_engine::Context::Options o;
+    o.network.name = name;
+    o.network.security = false;
+    o.network.announce = false;
+    if (server == nullptr) o.network.host = "127.0.0.1";
+    else o.network.add_server("127.0.0.1", server->peer_network()->port());
+    return o;
+  };
+  QSettings("srf", "viz").clear();  // the targets an earlier run left there
+  srf_engine::Context viewer(options("viewer", nullptr));
+  srf_viz::qt::VizWindow window(viewer);
+  srf_viz::qt::VizPluginRegistry registry;
+  srf_teleop::viz::register_qt_plugins(registry, {"teleop"});
+  window.load_plugins(registry, {"teleop"});
+  window.show();
+  std::mutex mutex;
+  std::vector<Twist> got;  // of both robots
+  const auto listen = [&](srf_engine::Node& node) {
+    return node.subscribe<Twist>("cmd_vel_teleop", [&](const Twist& t) { std::lock_guard<std::mutex> lock(mutex); got.push_back(t); }, srf_engine::QOS_KEEP_ALL);
+  };
+  srf_engine::Context one(options("one", &viewer)), two(options("two", &viewer));
+  srf_engine::Node base_one(one, "base"), base_two(two, "base");
+  auto from_one = listen(base_one), from_two = listen(base_two);
+  const auto run = [&](int ms) {
+    for (int i = 0; i < ms / 10; ++i) { QApplication::processEvents(); std::this_thread::sleep_for(std::chrono::milliseconds(10)); }
+    std::lock_guard<std::mutex> lock(mutex);
+    return std::exchange(got, {});
+  };
+  const auto key = [&](QEvent::Type type) { QKeyEvent event(type, Qt::Key_W, Qt::NoModifier); QApplication::sendEvent(&window.scene(), &event); };
+  for (int i = 0; i < 100 && window.model().robot_rows().size() < 2; ++i) run(100);
+  CHECK(window.model().robot_rows().size() == 2);
+  window.model().set_focus_robot("one"), window.model().select_no_targets();
+  run(300);
+  CHECK(window.model().targets() == std::vector<std::string>{"one"});
+
+  const QString text = QObject::tr("srf-teleop.teleop.stop");
+  const auto buttons = window.findChildren<QPushButton*>();
+  const auto stop = std::find_if(buttons.begin(), buttons.end(), [&](const QPushButton* button) { return button->text() == text; });
+  CHECK(stop != buttons.end());
+  const std::vector<std::function<void()>> ways = {[&] { (*stop)->click(); }, [&] { window.model().set_targeted("two", true); }};
+  for (const auto& way : ways) {
+    key(QEvent::KeyPress);
+    auto sent = run(300);
+    CHECK(!sent.empty() && !still(sent.back()));
+    way();
+    for (int i = 0; i < 100; ++i) {  // until the stop is there: a busy computer hands over late what was under way
+      sent = run(50);
+      if (!sent.empty() && still(sent.back())) break;
+    }
+    CHECK(!sent.empty() && still(sent.back()));
+    sent = run(300);  // the key is still down
+    CHECK(std::all_of(sent.begin(), sent.end(), still));
+    key(QEvent::KeyRelease);
+    run(100);
+  }
+  key(QEvent::KeyPress);  // pressed anew it drives, both of them now
+  const auto sent = run(300);
+  CHECK(!sent.empty() && !still(sent.back()));
 }
 
 TEST(qt_without_the_plugin_there_are_no_keys_and_no_help) {

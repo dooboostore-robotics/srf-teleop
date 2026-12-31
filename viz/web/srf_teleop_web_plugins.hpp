@@ -7,7 +7,7 @@
 
 namespace srf_teleop::viz {
 
-// Teleop 패널 (/srf_teleop.js, 소스는 index.ts): 속도 슬라이더 · 방향 버튼 · 키보드 → cmd_vel_teleop. 브라우저 쪽만 있고, 여기서는 그 파일의 폴더만 붙인다.
+// Teleop 패널 (/srf_teleop.js, 소스는 front/*.ts): 속도 슬라이더 · 방향 버튼 · 키보드 → cmd_vel_teleop. 브라우저 쪽만 있고, 여기서는 그 파일의 폴더만 붙인다.
 class TeleopWebPlugin final : public srf_viz::web::VizWebPlugin {
  public:
   TeleopWebPlugin();

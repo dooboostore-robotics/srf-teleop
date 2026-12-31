@@ -1,4 +1,4 @@
-// <srf-teleop>: two sliders and the direction buttons. It only says what the hands do: index.ts sends the commands, repeats them and stops
+// <srf-teleop-panel>: two sliders and the direction buttons. It only says what the hands do: HeldDrive.ts sends the commands, repeats them and stops
 import { elementDefine, eventClickDelegateLight, eventInputDelegateLight, eventPointercancel, eventPointerdown, eventPointerleave, eventPointerup, onConnectedAfter, onConnectedBody, property, query } from '@dooboostore/simple-web-component';
 import { t } from 'srf-viz/i18n';
 
@@ -27,7 +27,7 @@ const MOVES: Record<string, readonly [number, number, number, number]> = {
 };
 
 export default (w: Window) => {
-  const tagName = 'srf-teleop';
+  const tagName = 'srf-teleop-panel';
   if (w.customElements.get(tagName)) return tagName;
 
   @elementDefine(tagName, { window: w })
@@ -48,9 +48,9 @@ export default (w: Window) => {
       const go = (name: string, label: SrfViz.Said) => `<button type="button" data-go="${name}">${label}</button>`;
       return `
         <style>
-          srf-teleop { display: contents; }
-          srf-teleop .value { display: grid; grid-template-columns: minmax(0, 1fr) 62px; gap: 4px; }
-          srf-teleop .value input { width: 100%; }
+          srf-teleop-panel { display: contents; }
+          srf-teleop-panel .value { display: grid; grid-template-columns: minmax(0, 1fr) 62px; gap: 4px; }
+          srf-teleop-panel .value input { width: 100%; }
         </style>
         <div class="field"><label>${t('srf-teleop.teleop.speed')}</label><div class="value">
           <input type="range" class="linear" min="0.05" max="${this.max}" step="0.01"><span class="muted"></span>
@@ -104,6 +104,7 @@ export default (w: Window) => {
     // On the buttons themselves, without filter or before: SWC then calls these while the event is still under way, so down is always before up
     @eventPointerdown('[data-go]')
     onDown(event: PointerEvent) {
+      if (event.button !== 0) return;  // 오른쪽 단추는 메뉴를 열어 떼는 것이 안 올 수 있다
       const button = event.currentTarget as HTMLElement;
       event.preventDefault();
       button.setPointerCapture(event.pointerId);
