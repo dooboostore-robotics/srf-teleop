@@ -25,7 +25,7 @@ void TeleopChannel::refresh() {
   }
   if (names == names_) return;
   names_ = std::move(names);
-  targets_changed.emit();
+  targets_changed.fire();
 }
 
 void TeleopChannel::send(const TeleopCommand& command) {

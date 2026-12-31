@@ -37,7 +37,7 @@ bool TeleopModel::on_key(const srf_viz::core::Key& key) {
     last_key_ = k == "s" ? "space" : k;
     ++key_count_;
   }
-  changed.emit();
+  changed.fire();
   return true;
 }
 
@@ -46,7 +46,7 @@ void TeleopModel::stop() {
     std::lock_guard<std::mutex> lock(mutex_);
     axes_ = {};
   }
-  changed.emit();
+  changed.fire();
 }
 
 void TeleopModel::set_speeds(double linear, double angular) {
@@ -56,7 +56,7 @@ void TeleopModel::set_speeds(double linear, double angular) {
     linear_ = std::clamp(linear, l.min_linear, l.max_linear);
     angular_ = std::clamp(angular, l.min_angular, l.max_angular);
   }
-  changed.emit();
+  changed.fire();
 }
 
 TeleopCommand TeleopModel::command() const {
