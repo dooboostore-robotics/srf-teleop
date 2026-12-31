@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Terminal: what drives stops when the targets change, as in Qt and the web. Before, a robot that connected while a key was latched drove off at once.
 - Web and Qt: what is held lets go in more cases, and it drives again only when it is pressed anew:
   - STOP and "Stop all" also end driving by keys. Before, a robot driven by `W` went on 50 ms after the press on STOP.
   - When the targets change while a key is held, the robot that was just chosen no longer drives off.

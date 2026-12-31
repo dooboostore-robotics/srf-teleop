@@ -10,17 +10,22 @@
 namespace srf_teleop::viz {
 
 TeleopChannel::TeleopChannel(srf_viz::core::Bus& bus, srf_viz::core::Robots& robots, std::string topic)
-    : robots_(robots), drive_(bus.node(), robots, std::move(topic)), robots_changed_(robots.changed.connect([this] { refresh(); })) {
+    : robots_(robots), robots_changed_(robots.changed.connect([this] { refresh(); })), drive_(bus.node(), robots, std::move(topic)) {
   refresh();
 }
 
 void TeleopChannel::refresh() {
-  const auto names = robots_.targets();
+  auto names = robots_.targets();
   std::string text = "→ ";
   for (std::size_t i = 0; i < names.size(); ++i) text += (i ? ", " : "") + robots_.label(names[i]);
   if (names.empty()) text += srf_viz::tr("srf-teleop.teleop_channel.this_app");
-  std::lock_guard<std::mutex> lock(mutex_);
-  text_ = std::move(text);
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    text_ = std::move(text);
+  }
+  if (names == names_) return;
+  names_ = std::move(names);
+  targets_changed.emit();
 }
 
 void TeleopChannel::send(const TeleopCommand& command) {

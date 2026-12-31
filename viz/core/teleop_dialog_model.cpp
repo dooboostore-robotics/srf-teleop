@@ -11,7 +11,8 @@ TeleopDialogModel::TeleopDialogModel(std::shared_ptr<TeleopModel> teleop, std::s
     : srf_viz::core::DialogModel(teleop->profile().title() + " → " + channel->topic()),
       teleop_(std::move(teleop)),
       channel_(std::move(channel)),
-      pick_targets_(std::move(pick_targets)) {
+      pick_targets_(std::move(pick_targets)),
+      targets_changed_(channel_->targets_changed.connect([this] { teleop_->stop(); })) {
   sender_.emplace([teleop = teleop_] { return teleop->command(); }, [channel = channel_](const TeleopCommand& c) { channel->send(c); });
 }
 

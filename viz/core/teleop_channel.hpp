@@ -3,10 +3,12 @@
 // 보내는 것 · 빠지는 로봇을 세우는 것은 core::DriveChannel (Qt 와 같은 것). 여기는 속도 → Twist 와 누구에게 가는지의 글. send 는 어느 스레드든.
 #include <mutex>
 #include <string>
+#include <vector>
 
 #include "core/teleop_command.hpp"
 #include "srf_viz/core/connection.hpp"
 #include "srf_viz/core/drive_channel.hpp"
+#include "srf_viz/core/signal.hpp"
 
 namespace srf_viz::core {
 class Bus;
@@ -25,14 +27,17 @@ class TeleopChannel {
   [[nodiscard]] std::string route_text() const;  // "→ pak#00f7d6, pa23#…" · "→ 이 App"
   [[nodiscard]] const std::string& topic() const { return drive_.topic(); }
 
+  srf_viz::core::Signal<> targets_changed;  // 명령을 받는 App 들이 바뀌었다 (화면 스레드). 새 대상에게 명령이 가기 전에 온다
+
  private:
   void refresh();
 
   srf_viz::core::Robots& robots_;
-  srf_viz::core::DriveChannel drive_;
+  std::vector<std::string> names_;  // 화면 스레드
   mutable std::mutex mutex_;
   std::string text_;  // mutex_
-  srf_viz::core::Connection robots_changed_;
+  srf_viz::core::Connection robots_changed_;  // drive_ 보다 먼저: 멈춘 다음에 drive_ 가 새 대상으로 바꾼다
+  srf_viz::core::DriveChannel drive_;
 };
 
 }  // namespace srf_teleop::viz

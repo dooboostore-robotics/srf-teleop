@@ -236,3 +236,22 @@ TEST(teleop_goes_to_every_target_and_stops_dropped_ones) {
   robots.select_none();  // 기준만 남는다
   CHECK(wheels->route_text() == "→ d1");
 }
+
+TEST(teleop_dialog_stops_when_the_targets_change) {
+  srf_engine::Context context;
+  QueueDispatcher dispatcher;
+  Robots robots(context, dispatcher);
+  Bus bus(context, dispatcher, robots);
+  auto model = std::make_shared<TeleopModel>(std::make_unique<GroundProfile>());
+  TeleopDialogModel dialog(model, std::make_shared<TeleopChannel>(bus, robots), {});
+  const auto drives = [&] { return dialog.on_key(Key("w")), !model->command().still(); };
+  CHECK(drives());
+  robots.seen("robot1");  // the first one becomes the target by itself: it does not drive off
+  dispatcher.drain();
+  CHECK(model->command().still() && drives());
+  robots.seen("robot2");  // no target: nothing changes for the one that drives
+  dispatcher.drain();
+  CHECK(!model->command().still());
+  robots.set_targeted("robot2", true);
+  CHECK(model->command().still());
+}

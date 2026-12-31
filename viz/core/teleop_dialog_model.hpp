@@ -1,6 +1,7 @@
 #pragma once
 // 텔레옵 창의 모델: 키는 TeleopModel (방식 = TeleopProfile) 에, 보내기는 창이 떠 있는 동안 TeleopSender 가 한다.
 // on_tick 이 곧 화면 심장 박동 — 화면이 멈추면 보내기 스레드가 정지를 보낸다. 모델이 사라지면 (창이 어떻게 닫혀도) 정지.
+// 대상이 바뀌면 멈춘다 (Qt · 웹과 같게): 새 대상은 키를 다시 눌러야 움직인다.
 // t = 대상 고르기 창 (헤더의 대상 고르기와 같은 것 — 고르는 동안 멈춘다) · Esc 끝. 화면의 TeleopDialog 는 미터 · 글을 그리기만 한다.
 #include <functional>
 #include <memory>
@@ -10,6 +11,7 @@
 #include "core/teleop_channel.hpp"
 #include "core/teleop_model.hpp"
 #include "core/teleop_sender.hpp"
+#include "srf_viz/core/connection.hpp"
 #include "srf_viz/core/presentation/dialogs/dialog_model.hpp"
 
 namespace srf_teleop::viz {
@@ -34,6 +36,7 @@ class TeleopDialogModel final : public srf_viz::core::DialogModel {
   std::shared_ptr<TeleopModel> teleop_;
   std::shared_ptr<TeleopChannel> channel_;
   std::function<void()> pick_targets_;
+  srf_viz::core::Connection targets_changed_;
   std::optional<TeleopSender> sender_;  // 마지막에 — 먼저 사라지며 정지를 보낸다
 };
 
