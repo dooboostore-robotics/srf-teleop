@@ -88,26 +88,31 @@ target_link_libraries(my_viewer PRIVATE srf_viz::web srf_teleop::viz_web)
 |---|---|
 | Web | `srf_teleop::viz::register_web_plugins(registry, {"teleop"})` (`srf_teleop_web_plugins.hpp`) |
 | Qt | `srf_teleop::viz::register_qt_plugins(registry, {"teleop"})` (`srf_teleop_qt_plugins.hpp`) |
-| Terminal | `registry.add("teleop", [] { return std::make_unique<srf_teleop::viz::TeleopTuiPlugin>(std::make_unique<srf_teleop::viz::GroundProfile>(), "d"); })` (`tui/teleop_plugin.hpp`, `core/ground_profile.hpp`) |
+| Terminal | `registry.add("teleop", [] { return std::make_unique<srf_teleop::viz::TeleopTuiPlugin>(); })` (`tui/teleop_plugin.hpp`) |
 
 All of them publish `cmd_vel_teleop` (`geometry_msgs/Twist`, `QOS_CMD_VEL`: a command more than 0.3 s late is dropped), only to the robots picked as targets in the viewer header. Letting go sends 0. When the link breaks, the timeout on the receiving side stops the robot — [twist_mux](https://github.com/dooboostore-robotics/srf-mux), 0.5 s.
 
 | Key | Web · Qt | Terminal (the direction stays on) |
 |---|---|---|
-| Forward / back · turn | `W/S` · `A/D` or arrows | `w/x` · `a/d` or arrows; wheels also `q/e/z/c` diagonals |
-| Sideways · up / down (drone) | `U/O` · `I/K` | `u/o` · `i/k` (`teleop_drone`) |
+| Forward / back · turn | `W/S` · `A/D` or arrows | `w/x` · `a/d` or arrows; `q/e/z/c` diagonals |
+| Sideways · up / down | `U/O` · `I/K` | `u/o` · `i/k` |
 | Speed | `Q` / `Z` (× 1.25) | `=` or `+` / `-` or `_` |
 | Stop | let go | `s` · Space; `Esc` stops and closes the window |
 | Choose the targets | viewer header | `t` (stops first) |
 
 | Speed | Web | Qt | Terminal |
 |---|---|---|---|
-| At first | 0.18 m/s | 0.26 m/s | 0.15 m/s, drone 0.3 |
-| At most | 0.30 m/s, drone 1.0 | 0.39 m/s | 0.26 m/s, drone 1.0 |
+| At first | 0.18 m/s | 0.26 m/s | 0.15 m/s |
+| At most | `max_linear` | `max_linear` | `max_linear` |
 
 The `S` key on the web and the back button (web, Qt) drive at 0.65 × the speed. With two or more robots linked, the web and Qt panels also show a button that stops **all** of them, not only the targets (`Stop all`).
 
-`teleop_drone`: on the web the same panel with the speed limit raised to 1.0 m/s, in the terminal the `DroneProfile`. The Qt `teleop` drives drones too.
+One panel for every robot: what a robot cannot do, such as up and down on wheels, it ignores. The speeds are given when the plugin is registered, what is left out keeps its default: `register_web_plugins(registry, {"teleop"}, {.max_linear = 1.0})` for a drone, the same with `register_qt_plugins`, in the terminal `TeleopTuiPlugin({.max_linear = 1.0})`.
+
+| `TeleopLimits` | Default | |
+|---|---|---|
+| `min_linear`, `max_linear` | 0.05, 0.30 m/s | forward, sideways, up |
+| `min_angular`, `max_angular` | 0.3, 1.8 rad/s | turn |
 
 ## License
 

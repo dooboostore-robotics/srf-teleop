@@ -1,14 +1,10 @@
 extends: ./default.yaml
 translation:
   "srf-teleop.common.teleop": "텔레옵"
-  "srf-teleop.common.teleop_drone": "텔레옵 (드론)"
-  "srf-teleop.drone_profile.drive_drone": "주행 (드론)"
-  "srf-teleop.drone_profile.w_x_forward_back_a": "w/x 앞뒤 · a/d 회전 · u/o 옆 · i/k 위아래"
-  "srf-teleop.ground_profile.drive_wheels": "주행 (바퀴)"
-  "srf-teleop.ground_profile.w_x_forward_back_a": "w/x 앞뒤 · a/d 회전 · q/e/z/c 사선"
   "srf-teleop.teleop.down_k": "⇣ 아래 (K)"
   "srf-teleop.teleop.forward": "앞뒤"
   "srf-teleop.teleop.keyboard": "%s (키보드)"
+  "srf-teleop.teleop.keys": "w/x 앞뒤 · a/d 회전 · q/e/z/c 사선 · u/o 옆 · i/k 위아래"
   "srf-teleop.teleop.left_u": "⇠ 옆 (U)"
   "srf-teleop.teleop.right_o": "옆 ⇢ (O)"
   "srf-teleop.teleop.side": "옆"

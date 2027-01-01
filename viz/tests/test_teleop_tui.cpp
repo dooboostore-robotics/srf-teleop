@@ -7,8 +7,6 @@
 #include <vector>
 
 #include "tui/teleop_plugin.hpp"
-#include "core/drone_profile.hpp"
-#include "core/ground_profile.hpp"
 #include "srf_engine/context.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/node.hpp"
@@ -43,14 +41,12 @@ TEST(tui_teleop_dialog_drives_and_stops_on_close) {
                                                      srf_engine::QOS_COMMAND);
   {
     tui::App app(context, {.title = "t"});
-    app.install(std::make_unique<TeleopTuiPlugin>(std::make_unique<GroundProfile>(), "d"));
-    app.install(std::make_unique<TeleopTuiPlugin>(std::make_unique<DroneProfile>(), "u"));
+    app.install(std::make_unique<TeleopTuiPlugin>());
     tui::TuiDriver drive(app, 100, 30);
-    CHECK(drive.shows("Drive (wheels)"));
-    CHECK(drive.shows("Drive (drone)"));
+    CHECK(drive.shows("Teleop"));
     drive.open_tab("d");
-    CHECK(drive.shows("Drive (wheels) → cmd_vel_teleop"));
-    CHECK(!drive.shows("up"));
+    CHECK(drive.shows("Teleop → cmd_vel_teleop"));
+    CHECK(drive.shows("up"));
     CHECK(drive.shows("→ this app"));
     drive.press("w");
     CHECK(drive.shows("+0.15 m/s"));
@@ -65,24 +61,24 @@ TEST(tui_teleop_dialog_drives_and_stops_on_close) {
     drive.press("q");  // 창 안에서 q 는 사선 (끝내기 X)
     CHECK(!app.window().quit_requested());
     drive.press("esc");
-    CHECK(!drive.shows("Drive (wheels) → cmd_vel_teleop"));
+    CHECK(!drive.shows("Teleop → cmd_vel_teleop"));
     std::this_thread::sleep_for(50ms);
     got = log.snapshot();
     CHECK(!got.empty() && got.back().linear.x == 0.0 && got.back().angular.z == 0.0);
   }
 }
 
-TEST(tui_teleop_drone_sends_all_axes) {
+TEST(tui_teleop_sends_all_axes) {
   srf_engine::Context context;
   TwistLog log;
   srf_engine::Node robot(context, "robot", {{"node_diagnostics_period", 0.0}});
   auto sub = robot.subscribe<srf_engine::msgs::Twist>("cmd_vel_teleop", [&](const srf_engine::msgs::Twist& t) { log.add(t); },
                                                      srf_engine::QOS_COMMAND);
   tui::App app(context, {.title = "t"});
-  app.install(std::make_unique<TeleopTuiPlugin>(std::make_unique<DroneProfile>(), "u"));
+  app.install(std::make_unique<TeleopTuiPlugin>());
   tui::TuiDriver drive(app, 100, 30);
-  drive.open_tab("u");
-  CHECK(drive.shows("Drive (drone) → cmd_vel_teleop"));
+  drive.open_tab("d");
+  CHECK(drive.shows("Teleop → cmd_vel_teleop"));
   CHECK(drive.shows("up"));
   drive.press("w").press("u").press("i");
   for (int i = 0; i < 6; ++i) {

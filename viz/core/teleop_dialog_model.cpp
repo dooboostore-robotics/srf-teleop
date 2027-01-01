@@ -8,7 +8,7 @@ namespace srf_teleop::viz {
 
 TeleopDialogModel::TeleopDialogModel(std::shared_ptr<TeleopModel> teleop, std::shared_ptr<TeleopChannel> channel,
                                      std::function<void()> pick_targets)
-    : srf_viz::core::DialogModel(teleop->profile().title() + " → " + channel->topic()),
+    : srf_viz::core::DialogModel(std::string(srf_viz::tr("srf-teleop.common.teleop")) + " → " + channel->topic()),
       teleop_(std::move(teleop)),
       channel_(std::move(channel)),
       pick_targets_(std::move(pick_targets)),
@@ -27,7 +27,7 @@ std::string TeleopDialogModel::key_status() const {
 }
 
 std::string TeleopDialogModel::footer() const {
-  return teleop_->profile().help() + srf_viz::tr("srf-teleop.teleop_dialog_model.arrows_s_space_stop_speed");
+  return std::string(srf_viz::tr("srf-teleop.teleop.keys")) + srf_viz::tr("srf-teleop.teleop_dialog_model.arrows_s_space_stop_speed");
 }
 
 srf_viz::core::DialogModel::Outcome TeleopDialogModel::on_key(const srf_viz::core::Key& key) {

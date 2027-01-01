@@ -27,17 +27,13 @@ TeleopDialog::TeleopDialog(std::shared_ptr<TeleopModel> model, std::shared_ptr<T
 std::vector<Element> TeleopDialog::content(int width) {
   const auto& teleop = model_.teleop();
   const TeleopCommand c = teleop.command();
-  const auto& profile = teleop.profile();
-  const auto& limits = profile.limits();
+  const auto& limits = teleop.limits();
   std::vector<Element> rows;
   Element route = paragraph(model_.channel().route_text());
   rows.push_back(route);
   rows.push_back(separatorLight());
-  srf_viz::tui::Lines meters = {meter(srf_viz::tr("srf-teleop.teleop.forward"), c.linear, limits.max_linear, "m/s"), meter(srf_viz::tr("srf-teleop.teleop.turn"), c.angular, limits.max_angular, "rad/s")};
-  if (profile.uses_side_and_up()) {
-    meters.push_back(meter(srf_viz::tr("srf-teleop.teleop.side"), c.lateral, limits.max_linear, "m/s"));
-    meters.push_back(meter(srf_viz::tr("srf-teleop.teleop.up"), c.vertical, limits.max_linear, "m/s"));
-  }
+  const srf_viz::tui::Lines meters = {meter(srf_viz::tr("srf-teleop.teleop.forward"), c.linear, limits.max_linear, "m/s"), meter(srf_viz::tr("srf-teleop.teleop.turn"), c.angular, limits.max_angular, "rad/s"),
+                                      meter(srf_viz::tr("srf-teleop.teleop.side"), c.lateral, limits.max_linear, "m/s"), meter(srf_viz::tr("srf-teleop.teleop.up"), c.vertical, limits.max_linear, "m/s")};
   const srf_viz::tui::LineColumns columns(meters);
   for (const auto& line : meters) rows.push_back(columns.render(line, width));
   rows.push_back(separatorLight());

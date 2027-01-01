@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 const { hasChrome, open, sleep } = await import(pathToFileURL(process.argv[3] + '/tests/web/browser.mjs'));
 const { gateway } = await import(pathToFileURL(process.argv[3] + '/tests/web/gateway.mjs'));
 if (!hasChrome()) { console.log('skipped: no Chrome'); process.exit(77); }
-const files = { '/plugins.json': '[{"name":"teleop","module":"/srf_teleop.js"}]', '/srf_teleop.js': readFileSync(new URL('../../artifacts/viz/web/srf_teleop.js', import.meta.url), 'utf8') };
+const files = { '/plugins.json': '[{"name":"teleop","module":"/srf_teleop.js","options":{"min_linear":"0.040000","max_linear":"0.500000","min_angular":"0.200000","max_angular":"1.600000"}}]', '/srf_teleop.js': readFileSync(new URL('../../artifacts/viz/web/srf_teleop.js', import.meta.url), 'utf8') };
 const server = await gateway(process.argv[2]);
 const page = await open(server.url + '?lang=en&debug', { files });
 const { evaluate, send } = page;
@@ -35,6 +35,7 @@ try {
     assert.deepEqual(await speeds(), [linear, angular], when);
     for (const [hand, held] of [[() => press('forward'), [linear, 0]], [() => key('w'), [linear, 0]], [() => press('left'), [0, angular]], [() => key('a'), [0, angular]]]) assert.deepEqual(await hand(), [held, [[0, 0], 0]], when);
   };
+  assert.deepEqual(await evaluate(SLIDERS + '.map((slider) => [Number(slider.min), Number(slider.max)])'), [[0.04, 0.5], [0.2, 1.6]], 'the limits of the App');
   await same(0.18, 0.8, 'at the start');
   await evaluate(`(() => { const [linear, angular] = ${SLIDERS}; linear.value = 0.25; angular.value = 1.5; for (const slider of [linear, angular]) slider.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await same(0.25, 1.5, 'after the sliders were moved');

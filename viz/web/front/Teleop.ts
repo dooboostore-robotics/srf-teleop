@@ -1,10 +1,11 @@
 // <srf-teleop-panel>: two sliders and the direction buttons. It only says what the hands do: HeldDrive.ts sends the commands, repeats them and stops
 import { elementDefine, eventClickDelegateLight, eventInputDelegateLight, eventPointercancel, eventPointerdown, eventPointerleave, eventPointerup, onConnectedAfter, onConnectedBody, property, query } from '@dooboostore/simple-web-component';
 import { t } from 'srf-viz/i18n';
+import type { Limits } from './Speed.ts';
 
 export interface Teleop extends HTMLElement {
-  /** the largest speed of the slider, m/s. Set before the element is on the page */
-  max: string;
+  /** the ends of the sliders. Set before the element is on the page */
+  limits: Limits;
   /** a direction is held down: m/s, rad/s, m/s to the side, m/s up */
   press(linear: number, angular: number, lateral: number, vertical: number): void;
   /** the finger is up again, or has left the button */
@@ -32,7 +33,7 @@ export default (w: Window) => {
 
   @elementDefine(tagName, { window: w })
   class TeleopImpl extends w.HTMLElement implements Teleop {
-    max = '';
+    limits!: Limits;
     press!: Teleop['press'];
     release!: Teleop['release'];
     stop!: Teleop['stop'];
@@ -45,6 +46,7 @@ export default (w: Window) => {
 
     @onConnectedBody
     render() {
+      const { limits } = this;
       const go = (name: string, label: SrfViz.Said) => `<button type="button" data-go="${name}">${label}</button>`;
       return `
         <style>
@@ -53,8 +55,8 @@ export default (w: Window) => {
           srf-teleop-panel .value input { width: 100%; }
         </style>
         <div class="field"><label>${t('srf-teleop.teleop.speed')}</label><div class="value">
-          <input type="range" class="linear" min="0.05" max="${this.max}" step="0.01"><span class="muted"></span>
-          <input type="range" class="angular" min="0.3" max="1.8" step="0.05"><span class="muted"></span>
+          <input type="range" class="linear" min="${limits.min_linear}" max="${limits.max_linear}" step="0.01"><span class="muted"></span>
+          <input type="range" class="angular" min="${limits.min_angular}" max="${limits.max_angular}" step="0.05"><span class="muted"></span>
         </div></div>
         <div class="btn-row"></div>
         ${go('forward', '↑')}

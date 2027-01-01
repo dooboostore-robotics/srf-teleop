@@ -58,7 +58,8 @@ const take = () => sent.splice(0);
 const still = { topic: 'cmd_vel_teleop', linear: 0, angular: 0, lateral: 0, vertical: 0 };
 
 const { default: plugins } = await import(join(www, 'srf_teleop.js'));
-const { menu } = plugins.teleop(host);
+const options = { min_linear: '0.050000', max_linear: '1.000000', min_angular: '0.300000', max_angular: '1.800000' };  // App 이 등록할 때 준 것 (C++ 의 TeleopLimits)
+const { menu } = plugins.teleop(host, { options });
 assert.deepEqual(hints, ['WASD teleop']);
 
 // 누르는 동안 되풀이해 보내고, 놓으면 0 을 한 번 보내고 조용하다
@@ -118,8 +119,7 @@ key('keydown', 'w', new HTMLInputElement());
 await wait(80);
 assert.deepEqual(take(), []);
 
-// 드론: 옆 · 위아래. 드론 패널을 함께 넣어도 키는 한 번만 묶인다 (두 배로 보내지 않는다)
-const { menu: drone } = plugins.teleop_drone(host);
+// 옆 · 위아래
 assert.deepEqual(hints, ['WASD teleop']);
 key('keydown', 'u');
 key('keydown', 'k');
@@ -131,13 +131,13 @@ key('keyup', 'u');
 key('keyup', 'k');
 take();
 
-// Q: 빠르게 — 패널의 슬라이더도 따라온다. 드론의 한계는 1.0 m/s
+// Q: 빠르게 — 패널의 슬라이더도 따라온다. 끝은 App 이 준 범위 (1.0 m/s)
 for (let i = 0; i < 20; ++i) key('keydown', 'q');
 key('keydown', 'w');
 await wait(80);
 assert.equal(take().at(-1).linear, 1.0);
 key('keyup', 'w');
-assert.deepEqual(drone.factory.shown, [1, 1.8]);
+assert.deepEqual(menu.factory.shown, [1, 1.8]);
 take();
 
 // 단추: 누르는 동안 되풀이하고, 떼거나 · 밖에서 떼거나 · 창을 떠나거나 · 대상이 바뀌면 선다. 누르지 않았으면 아무것도 안 보낸다

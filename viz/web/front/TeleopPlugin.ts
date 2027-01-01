@@ -1,23 +1,22 @@
+import { t } from 'srf-viz/i18n';
 import type { DriveKeys } from './DriveKeys.ts';
 import { HeldDrive } from './HeldDrive.ts';
 import type { Speed } from './Speed.ts';
 import defineTeleop, { type Teleop } from './Teleop.ts';
 import type { TeleopHost } from './TeleopHost.ts';
 
-/** 앞뒤 (linear.x) · 회전 (angular.z) · 옆 (linear.y, U/O) · 위아래 (linear.z, I/K) 를 모는 패널. 바퀴 로봇은 옆 · 위아래를 무시하니 늘 둔다 */
+/** 앞뒤 (linear.x) · 회전 (angular.z) · 옆 (linear.y, U/O) · 위아래 (linear.z, I/K) 를 모는 패널. 어느 로봇이나 이것 하나로 몬다: 못 하는 방향은 로봇이 무시한다 */
 export class TeleopPlugin implements SrfViz.PluginDefinition {
   private readonly panel: Teleop;
   private timer = 0;
   readonly menu: SrfViz.PluginMenu<Teleop>;
 
-  /** max = 슬라이더의 끝, m/s */
-  constructor(private readonly host: TeleopHost, title: SrfViz.Said, max: string, speed: Speed, keys: DriveKeys) {
+  constructor(private readonly host: TeleopHost, speed: Speed, keys: DriveKeys) {
     const { window } = host, drive = new HeldDrive(host);
     const panel = this.panel = window.document.createElement(defineTeleop(window)) as Teleop;
-    panel.max = max;
     panel.speed = (linear, angular) => speed.set(linear, angular);
-    panel.show(0.18, 0.8);
-    speed.set(0.18, 0.8);
+    panel.limits = speed.limits;
+    panel.show(speed.linear, speed.angular);
     speed.watch((linear, angular) => panel.show(linear, angular));  // 키보드 Q/Z
     panel.press = (...motion) => drive.start(...motion);
     panel.release = () => drive.release();
@@ -28,7 +27,7 @@ export class TeleopPlugin implements SrfViz.PluginDefinition {
     host.targetChanges.subscribe(() => { drive.release(); this.showStopAll(); });
     this.menu = {
       // 대상 모두에게 (헤더 왼쪽 대상 고르기 — 이 패널이 따로 고르지 않는다). 로봇 한 대 ws 는 지금까지처럼
-      title, route: 'targets',
+      title: t('srf-teleop.common.teleop'), route: 'targets',
       factory: panel,
       connected: () => {
         this.timer = window.setInterval(() => this.showStopAll(), 1000);

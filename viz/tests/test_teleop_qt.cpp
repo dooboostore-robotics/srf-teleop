@@ -36,9 +36,9 @@ struct Fixture {
   }, srf_engine::QOS_KEEP_ALL);
   srf_viz::qt::VizWindow window{context};
 
-  explicit Fixture(const std::vector<std::string>& plugins) {
+  explicit Fixture(const std::vector<std::string>& plugins, const srf_teleop::viz::TeleopLimits& limits = {}) {
     srf_viz::qt::VizPluginRegistry registry;
-    srf_teleop::viz::register_qt_plugins(registry, plugins);
+    srf_teleop::viz::register_qt_plugins(registry, plugins, limits);
     window.load_plugins(registry, plugins);
     window.resize(1200, 800);
     window.show();
@@ -75,6 +75,20 @@ TEST(qt_keys_drive_from_both_views_and_stop_on_release) {
     CHECK(f.run(200).empty());  // 멈춘 뒤에는 조용하다 (0 이 주행을 막지 않게)
   }
   for (const auto* hint : f.window.findChildren<QLabel*>("hint")) CHECK(hint->text().endsWith(QObject::tr("srf-teleop.teleop.wasd_teleop")));
+}
+
+TEST(qt_speeds_stay_within_the_limits_of_the_app) {
+  Fixture f({"teleop"}, {.min_linear = 0.1, .max_linear = 0.5, .min_angular = 0.2, .max_angular = 1.0});
+  const auto drive = [&](int faster, int key) {
+    for (int i = 0; i < 20; ++i) f.key(f.window.scene(), QEvent::KeyPress, faster);
+    f.key(f.window.scene(), QEvent::KeyPress, key);
+    const auto got = f.run(200);
+    f.key(f.window.scene(), QEvent::KeyRelease, key);
+    f.run(100);
+    return got.empty() ? Twist{} : got.back();
+  };
+  CHECK(drive(Qt::Key_Q, Qt::Key_W).linear.x == 0.5 && drive(Qt::Key_Q, Qt::Key_A).angular.z == 1.0);
+  CHECK(drive(Qt::Key_Z, Qt::Key_W).linear.x == 0.1 && drive(Qt::Key_Z, Qt::Key_A).angular.z == 0.2);
 }
 
 TEST(qt_losing_focus_or_changing_tab_while_a_key_is_held_stops) {

@@ -28,7 +28,7 @@ flowchart LR
 | web plugin | `viz/web/front/*.ts` → `artifacts/viz/web/srf_teleop.js` | `DriveKeys` (keyboard) and `HeldDrive` (buttons) repeat the command and stop it, `Speed` is shared by both, `TeleopPlugin` is the panel; `srf_teleop_web_plugins.cpp` only registers the file, the same one for both panels |
 | Qt plugin | `viz/qt/teleop_plugin.cpp` | The same panel and keys for the Qt viewer |
 | terminal plugin | `viz/tui/teleop_plugin.cpp`, `teleop_dialog.cpp` | Main menu line and window |
-| terminal model | `viz/core/` | `TeleopModel` (key → direction and speed), `GroundProfile` · `DroneProfile` (which keys, which limits), `TeleopSender` (repeats the command), `TeleopChannel` (sends it to the targets) |
+| terminal model | `viz/core/` | `TeleopModel` (key → direction and speed), `TeleopSender` (repeats the command), `TeleopChannel` (sends it to the targets) |
 
 ## Threads
 

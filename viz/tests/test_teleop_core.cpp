@@ -10,12 +10,10 @@
 
 #include "srf_engine/context.hpp"
 #include "srf_viz/core/services/topic_service.hpp"
-#include "core/drone_profile.hpp"
 #include "core/teleop_channel.hpp"
 #include "core/teleop_dialog_model.hpp"
 #include "srf_viz/core/queue_dispatcher.hpp"
 #include "srf_viz/core/robots.hpp"
-#include "core/ground_profile.hpp"
 #include "core/teleop_model.hpp"
 #include "core/teleop_sender.hpp"
 #include "support/check.hpp"
@@ -25,45 +23,59 @@ using namespace srf_viz::core;
 using namespace std::chrono_literals;
 
 TEST(teleop_keys_latch_and_arc) {
-  TeleopModel m(std::make_unique<GroundProfile>());
+  TeleopModel m;
   CHECK(m.on_key(Key("w")));
   CHECK(m.command().linear == m.linear_speed() && m.command().angular == 0.0);
   m.on_key(Key("q"));  // 사선 = v / R
-  CHECK(std::abs(m.command().angular - m.linear_speed() / GroundProfile::kArcRadius) < 1e-9);
+  CHECK(std::abs(m.command().angular - m.linear_speed() / TeleopModel::kArcRadius) < 1e-9);
   m.on_key(Key("z"));  // 뒤로 가는 사선 = 회전 부호 반대
   CHECK(m.command().linear < 0 && m.command().angular < 0);
   m.on_key(Key("left"));  // 제자리 회전 = 설정 각속도
   CHECK(m.command().linear == 0.0 && m.command().angular == m.angular_speed());
-  CHECK(!m.on_key(Key("u")));  // 바퀴 로봇은 옆 · 위아래 없음
   m.on_key(Key("space"));
   CHECK(m.command().still());
   CHECK(m.last_key() == "space" && m.key_count() == 5);
   CHECK(!m.on_key(Key("y")));
 }
 
-TEST(teleop_drone_axes_latch_independently) {
-  TeleopModel m(std::make_unique<DroneProfile>());
+TEST(teleop_side_and_up_latch_beside_the_rest) {
+  TeleopModel m;
   m.on_key(Key("w"));
   m.on_key(Key("u"));
   m.on_key(Key("i"));
-  m.on_key(Key("a"));
-  const auto c = m.command();
-  CHECK(c.linear == m.linear_speed() && c.lateral == m.linear_speed() && c.vertical == m.linear_speed() && c.angular == m.angular_speed());
-  CHECK(!m.on_key(Key("q")));  // 드론은 사선 원호 없음
-  for (int i = 0; i < 20; ++i) m.on_key(Key("="));
-  CHECK(m.linear_speed() == 1.0);
+  auto c = m.command();
+  CHECK(c.linear == m.linear_speed() && c.lateral == m.linear_speed() && c.vertical == m.linear_speed() && c.angular == 0.0);
+  m.on_key(Key("a"));  // 돌아도 옆 · 위아래는 그대로
+  m.on_key(Key("k"));
+  c = m.command();
+  CHECK(c.linear == 0.0 && c.angular == m.angular_speed() && c.lateral == m.linear_speed() && c.vertical == -m.linear_speed());
   m.on_key(Key("s"));
   CHECK(m.command().still());
 }
 
 TEST(teleop_speed_limits) {
-  TeleopModel m(std::make_unique<GroundProfile>());
+  TeleopModel m;
   for (int i = 0; i < 20; ++i) m.on_key(Key("="));
-  CHECK(m.linear_speed() == m.profile().limits().max_linear && m.angular_speed() == m.profile().limits().max_angular);
+  CHECK(m.linear_speed() == m.limits().max_linear && m.angular_speed() == m.limits().max_angular);
   for (int i = 0; i < 40; ++i) m.on_key(Key("-"));
-  CHECK(m.linear_speed() == m.profile().limits().min_linear && m.angular_speed() == m.profile().limits().min_angular);
+  CHECK(m.linear_speed() == m.limits().min_linear && m.angular_speed() == m.limits().min_angular);
   m.set_speeds(9.0, -3.0);
-  CHECK(m.linear_speed() == m.profile().limits().max_linear && m.angular_speed() == m.profile().limits().min_angular);
+  CHECK(m.linear_speed() == m.limits().max_linear && m.angular_speed() == m.limits().min_angular);
+}
+
+TEST(teleop_speed_limits_of_the_robot) {
+  TeleopModel drone({.max_linear = 1.0});  // 안 준 것은 기본값
+  for (int i = 0; i < 40; ++i) drone.on_key(Key("="));
+  CHECK(drone.linear_speed() == 1.0 && drone.angular_speed() == TeleopLimits{}.max_angular);
+  const TeleopModel slow({.min_linear = 0.02, .max_linear = 0.1, .min_angular = 0.1, .max_angular = 0.4});
+  CHECK(slow.linear_speed() == 0.1 && slow.angular_speed() == 0.4);  // 처음 속도도 범위 안
+  bool refused = false;
+  try {
+    TeleopModel({.min_linear = 0.5, .max_linear = 0.3});
+  } catch (const std::invalid_argument&) {
+    refused = true;
+  }
+  CHECK(refused);
 }
 
 namespace {
@@ -119,7 +131,7 @@ bool keeps_pace(std::size_t sent, const Pace& pace) {
 }
 
 TEST(teleop_sender_rate_heartbeat_and_stop) {
-  TeleopModel model(std::make_unique<GroundProfile>());
+  TeleopModel model;
   Recorder rec;
   model.on_key(Key("w"));  // 전진 래치
   {
@@ -244,7 +256,7 @@ TEST(teleop_dialog_stops_when_the_targets_change) {
   Robots robots(context, dispatcher);
   Store store(context, dispatcher, robots);
   TopicService topics(store);
-  auto model = std::make_shared<TeleopModel>(std::make_unique<GroundProfile>());
+  auto model = std::make_shared<TeleopModel>();
   TeleopDialogModel dialog(model, std::make_shared<TeleopChannel>(topics, robots), {});
   const auto drives = [&] { return dialog.on_key(Key("w")), !model->command().still(); };
   CHECK(drives());

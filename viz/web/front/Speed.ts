@@ -1,13 +1,20 @@
-/** 슬라이더와 키보드가 같이 쓰는 속도 (m/s, rad/s) 와 그 한계 */
+/** App 이 플러그인을 등록할 때 정한 범위 (TeleopLimits). m/s, rad/s */
+export type Limits = { readonly min_linear: number; readonly max_linear: number; readonly min_angular: number; readonly max_angular: number };
+
+const between = (min: number, value: number, max: number) => Math.min(max, Math.max(min, value));
+
+/** 슬라이더와 키보드가 같이 쓰는 속도 (m/s, rad/s). 늘 범위 안이다 */
 export class Speed {
-  linear = 0.18;
-  angular = 0.8;
-  private limit = 0.30;  // 터틀봇 한계 — 드론은 1.0 m/s 까지
+  linear = 0;
+  angular = 0;
   private readonly watchers: ((linear: number, angular: number) => void)[] = [];
 
+  constructor(readonly limits: Limits) { this.set(0.18, 0.8); }
+
   set(linear: number, angular: number) {
-    this.linear = Math.min(this.limit, Math.max(0.03, linear));
-    this.angular = Math.min(1.8, Math.max(0.2, angular));
+    const { limits } = this;
+    this.linear = between(limits.min_linear, linear, limits.max_linear);
+    this.angular = between(limits.min_angular, angular, limits.max_angular);
   }
 
   /** 키보드 Q/Z: 패널의 슬라이더도 따라온다 */
@@ -18,6 +25,4 @@ export class Speed {
 
   /** scale 로 바뀔 때마다 */
   watch(watcher: (linear: number, angular: number) => void) { this.watchers.push(watcher); }
-
-  raiseLimit(limit: number) { this.limit = limit; }
 }

@@ -88,26 +88,31 @@ target_link_libraries(my_viewer PRIVATE srf_viz::web srf_teleop::viz_web)
 |---|---|
 | Web | `srf_teleop::viz::register_web_plugins(registry, {"teleop"})` (`srf_teleop_web_plugins.hpp`) |
 | Qt | `srf_teleop::viz::register_qt_plugins(registry, {"teleop"})` (`srf_teleop_qt_plugins.hpp`) |
-| 터미널 | `registry.add("teleop", [] { return std::make_unique<srf_teleop::viz::TeleopTuiPlugin>(std::make_unique<srf_teleop::viz::GroundProfile>(), "d"); })` (`tui/teleop_plugin.hpp`, `core/ground_profile.hpp`) |
+| 터미널 | `registry.add("teleop", [] { return std::make_unique<srf_teleop::viz::TeleopTuiPlugin>(); })` (`tui/teleop_plugin.hpp`) |
 
 모두 `cmd_vel_teleop`(`geometry_msgs/Twist`, `QOS_CMD_VEL`: 0.3 s 넘게 늦은 명령은 버린다)을 뷰어 머리 줄에서 고른 대상 로봇에게만 낸다. 키를 놓으면 0을 보낸다. 연결이 끊기면 받는 쪽의 제한 시간이 세운다 — [twist_mux](https://github.com/dooboostore-robotics/srf-mux) 0.5 s.
 
 | 키 | Web · Qt | 터미널 (누른 방향을 잡아 둔다) |
 |---|---|---|
 | 앞뒤 · 회전 | `W/S` · `A/D` 또는 방향키 | `w/x` · `a/d` 또는 방향키, 바퀴는 `q/e/z/c` 사선 |
-| 옆 · 위아래 (드론) | `U/O` · `I/K` | `u/o` · `i/k` (`teleop_drone`) |
+| 옆 · 위아래 | `U/O` · `I/K` | `u/o` · `i/k` |
 | 속도 | `Q` / `Z` (× 1.25) | `=` 또는 `+` / `-` 또는 `_` |
 | 정지 | 키를 놓는다 | `s` · Space, `Esc` 는 세우고 창을 닫는다 |
 | 대상 고르기 | 뷰어 머리 줄 | `t` (먼저 세운다) |
 
 | 속도 | Web | Qt | 터미널 |
 |---|---|---|---|
-| 처음 | 0.18 m/s | 0.26 m/s | 0.15 m/s, 드론 0.3 |
-| 가장 빠르게 | 0.30 m/s, 드론 1.0 | 0.39 m/s | 0.26 m/s, 드론 1.0 |
+| 처음 | 0.18 m/s | 0.26 m/s | 0.15 m/s |
+| 가장 빠르게 | `max_linear` | `max_linear` | `max_linear` |
 
 웹의 `S` 키와 뒤로 버튼 (웹 · Qt) 은 0.65 배로 간다. 로봇이 둘 넘게 붙으면 웹 · Qt 패널에 대상만이 아니라 **모든** 로봇을 세우는 `전체 정지` 버튼이 나온다.
 
-`teleop_drone`: 웹은 같은 패널에 속도 한계만 1.0 m/s, 터미널은 `DroneProfile`. Qt는 `teleop` 하나로 드론도 몬다.
+어느 로봇이나 이 패널 하나로 몬다. 바퀴 로봇의 위아래처럼 못 하는 것은 로봇이 무시한다. 속도 범위는 플러그인을 등록할 때 주고, 안 준 것은 기본값이다: 드론이면 `register_web_plugins(registry, {"teleop"}, {.max_linear = 1.0})`, `register_qt_plugins` 도 같다. 터미널은 `TeleopTuiPlugin({.max_linear = 1.0})`.
+
+| `TeleopLimits` | 기본값 | |
+|---|---|---|
+| `min_linear`, `max_linear` | 0.05, 0.30 m/s | 앞뒤, 옆, 위아래 |
+| `min_angular`, `max_angular` | 0.3, 1.8 rad/s | 회전 |
 
 ## 라이선스
 
