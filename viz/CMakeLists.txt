@@ -5,6 +5,8 @@
 #
 # core/  — 터미널 텔레옵의 화면과 상관없는 모델: 키 → 속도 · 보내기 · 정지 규칙 (srf_teleop::viz_core)
 # qt/    — Qt 패널 (srf_teleop::viz_qt)   web/ — 웹 패널 (srf_teleop::viz_web)   tui/ — 터미널 화면 (srf_teleop::viz_tui)   tests/ — 시험
+add_compile_definitions(SRF_TELEOP_LANG="${CMAKE_CURRENT_SOURCE_DIR}/../configs/lang")  # 글: 플러그인이 host.add_lang 으로 건넨다
+
 if(TARGET srf_viz::core AND NOT TARGET srf_teleop_viz_core)
   add_library(srf_teleop_viz_core STATIC core/teleop_model.cpp core/teleop_sender.cpp core/teleop_channel.cpp core/teleop_dialog_model.cpp)
   add_library(srf_teleop::viz_core ALIAS srf_teleop_viz_core)
@@ -38,8 +40,6 @@ if(TARGET srf_viz::tui AND NOT TARGET srf_teleop_viz_tui)
   target_link_libraries(srf_teleop_viz_tui PUBLIC srf_teleop::viz_core srf_viz::tui)
   target_compile_options(srf_teleop_viz_tui PRIVATE -Wall -Wextra -Wpedantic)
 endif()
-
-srf_engine_translations(srf_teleop_viz_core srf_teleop_viz_qt srf_teleop_viz_web)  # ../artifacts/lang
 
 if(SRF_TELEOP_BUILD_TESTS AND TARGET srf_viz::core)
   get_target_property(_srf_teleop_viz_dir srf_viz_core SOURCE_DIR)  # srf-viz 의 시험 틀 (tests/support/check.hpp)

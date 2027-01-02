@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The texts of the viewer plugins are in `configs/lang/` (were in `artifacts/lang/`). A plugin gives the folder to the viewer (`add_lang` of srf-viz), so they are read at start and not built in.
 - One `teleop` for every robot, `teleop_drone` and the profiles are gone (web, terminal): what a robot cannot do it ignores. The lowest and highest speeds are given when the plugin is registered (`TeleopLimits`, web, Qt, terminal), by default 0.05 to 0.30 m/s and 0.3 to 1.8 rad/s. Terminal: `u/o` sideways and `i/k` up and down are beside `q/e/z/c`, and `a/d` turn in place, also while it flies ahead: to fly a curve use `q/e`. Qt: a slider of its own for the turning speed.
 - Terminal: `TeleopChannel` takes the `TopicService` of the viewer (needs the srf-viz with `core/services/`).
 - Terminal: `TeleopChannel` drives through `core::DriveChannel` of srf-viz, as the Qt viewer. A command that was under way when a robot is left out of the targets no longer comes after its stop. Needs the srf-viz that has it.

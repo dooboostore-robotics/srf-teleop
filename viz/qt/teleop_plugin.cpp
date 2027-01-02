@@ -46,7 +46,7 @@ bool is_move_key(int key) {
 }  // namespace
 
 TeleopPlugin::TeleopPlugin(const TeleopLimits& limits)
-    : VizPlugin({"teleop", srf_viz::i18n::english("srf-teleop.common.teleop"), "1.0", {}}),
+    : VizPlugin({"teleop", "srf-teleop.common.teleop", "1.0", {}}),
       limits_(checked(limits)),
       linear_(std::clamp(0.26, limits.min_linear, limits.max_linear)),
       angular_(std::clamp(1.5, limits.min_angular, limits.max_angular)) {}
@@ -58,6 +58,7 @@ void TeleopPlugin::initialize(srf_viz::qt::VizHost& host) {
     return;
   }
   host_ = &host;
+  host.add_lang(SRF_TELEOP_LANG);
   host.add_hint(srf_viz::i18n::tr_later("srf-teleop.teleop.wasd_teleop"));
 
   dock_ = new QDockWidget("Teleop", &host.window());

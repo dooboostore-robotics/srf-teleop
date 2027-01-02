@@ -2,7 +2,6 @@
 
 #include <map>
 #include <memory>
-#include "srf_viz/core/i18n.hpp"
 
 namespace srf_teleop::viz {
 
@@ -12,9 +11,12 @@ std::map<std::string, std::string> js_options(const TeleopLimits& l) {
 }
 }  // namespace
 
-TeleopWebPlugin::TeleopWebPlugin(const TeleopLimits& limits) : VizWebPlugin({"teleop", srf_viz::i18n::english("srf-teleop.common.teleop"), "/srf_teleop.js", js_options(checked(limits))}) {}
+TeleopWebPlugin::TeleopWebPlugin(const TeleopLimits& limits) : VizWebPlugin({"teleop", "srf-teleop.common.teleop", "/srf_teleop.js", js_options(checked(limits))}) {}
 
-void TeleopWebPlugin::configure(srf_viz::web::VizWebHost& host) { host.add_www(SRF_TELEOP_VIZ_WEB_WWW); }
+void TeleopWebPlugin::configure(srf_viz::web::VizWebHost& host) {
+  host.add_www(SRF_TELEOP_VIZ_WEB_WWW);
+  host.add_lang(SRF_TELEOP_LANG);
+}
 
 void register_web_plugins(srf_viz::web::VizWebPluginRegistry& registry, const std::vector<std::string>& ids, const TeleopLimits& limits) {
   for (const auto& id : ids) {

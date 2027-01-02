@@ -19,7 +19,7 @@ put(built, join(www, 'srf_teleop.js'));
 const names = readFileSync(built, 'utf8').match(/import\{([^}]*)\}from"\/swc\.js"/)[1].split(',').map((name) => name.split(' as ')[0].trim());
 writeFileSync(join(www, 'swc.js'), names.map((name) => `export const ${name} = null;`).join('\n'));
 
-const texts = readFileSync(new URL('../../artifacts/lang/default.yaml', import.meta.url), 'utf8').matchAll(/^  (".*?"): (".*")$/gm);  // 게이트웨이가 주는 글
+const texts = readFileSync(new URL('../../configs/lang/default.yaml', import.meta.url), 'utf8').matchAll(/^  (".*?"): (".*")$/gm);  // 게이트웨이가 주는 글
 const english = new Map([...texts].map((row) => [JSON.parse(row[1]), JSON.parse(row[2])]));
 const tr = (what) => what.in?.en ?? english.get(what) ?? what;
 const languageService = { t: (what) => ({ in: { en: typeof what === 'function' ? what(tr) : tr(what) } }), tr, say: (node) => node };  // the LanguageService of the page
